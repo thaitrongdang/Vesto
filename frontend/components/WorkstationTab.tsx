@@ -44,7 +44,6 @@ export function WorkstationTab({
   const [timeframe, setTimeframe] = useState<TimeframeParam>("1D");
   const [targetYear, setTargetYear] = useState<number>(2025);
   const [chartData, setChartData] = useState<ChartPayloadResponse | null>(null);
-  const [isChartLoading, setIsChartLoading] = useState<boolean>(true);
 
   const [pipeline, setPipeline] = useState<AgentPipelineState>(
     INITIAL_PIPELINE_STATE
@@ -73,17 +72,9 @@ export function WorkstationTab({
 
   const streamAbortRef = useRef<AbortController | null>(null);
 
-  // Load chart data whenever ticker or timeframe changes
+  // Load chart data whenever ticker or timeframe changes (derived loading avoids cascading renders)
   useEffect(() => {
     let mounted = true;
-    setIsChartLoading(true);
-    setMemoMarkdown(buildFallbackInvestmentMemo(ticker));
-    setThreadId(`vesto-${ticker.toLowerCase()}-${Date.now().toString(36)}`);
-    setChatTurns([]);
-    setActiveChunkId(null);
-    setActiveChunk(null);
-    setChunkError(null);
-    setPipeline(INITIAL_PIPELINE_STATE);
 
     async function loadChart() {
       try {
@@ -91,8 +82,6 @@ export function WorkstationTab({
         if (mounted) setChartData(res);
       } catch {
         if (mounted) setChartData(buildFallbackChartPayload(ticker, timeframe));
-      } finally {
-        if (mounted) setIsChartLoading(false);
       }
     }
 
@@ -101,6 +90,11 @@ export function WorkstationTab({
       mounted = false;
     };
   }, [ticker, timeframe]);
+
+  const isChartLoading =
+    chartData === null ||
+    chartData.ticker !== ticker.toUpperCase() ||
+    chartData.timeframe !== timeframe;
 
   useEffect(() => {
     return () => {
@@ -503,6 +497,7 @@ export function WorkstationTab({
       </div>
 
       <ByodUploadModal
+        key={ticker}
         isOpen={isByodOpen}
         defaultTicker={ticker}
         onClose={() => setIsByodOpen(false)}

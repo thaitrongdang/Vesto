@@ -39,11 +39,6 @@ export function ByodUploadModal({
   );
 
   useEffect(() => {
-    setTicker(defaultTicker);
-    setCompanyName(`CTCP ${defaultTicker}`);
-  }, [defaultTicker]);
-
-  useEffect(() => {
     if (!isOpen) return;
     closeBtnRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {

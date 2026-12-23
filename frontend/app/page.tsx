@@ -120,6 +120,7 @@ export default function HomePage() {
 
           {activeTab === "workstation" && (
             <WorkstationTab
+              key={selectedTicker}
               ticker={selectedTicker}
               isLiveBackend={isLiveBackend}
               onLatestCriticAudit={setLatestCriticAudit}
@@ -140,7 +141,7 @@ export default function HomePage() {
       <footer className="border-t border-borderSubtle bg-surface/60 px-4 py-3 text-[11px] text-inkMuted sm:px-6">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2">
           <span>
-            Vesto v0.9.0 · Hệ thống Thẩm định Tài chính (VAS TT200) &amp; Kỹ
+            Vesto v1.0.0 · Hệ thống Thẩm định Tài chính (VAS TT200) &amp; Kỹ
             thuật Định lượng Chứng khoán Việt Nam
           </span>
           <span>

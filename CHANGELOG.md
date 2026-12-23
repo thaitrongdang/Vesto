@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-24
+
+### Added
+- **PR #10 (`chore/production-deploy-and-release-v1`) — Phase 8 Zero-Cost Cloud Deploy & Official `v1.0.0` Portfolio Release:**
+  - Added multi-stage non-root production `docker/Dockerfile.api` (Python 3.12 slim + `uv` production-only venv, stdlib healthcheck, Render 512 MB RAM safe, automatic `alembic upgrade head`) and tight `.dockerignore`.
+  - Added Infrastructure-as-Code manifests: `render.yaml` (`vesto-api` web service + `vesto-daily-hose-sync` 15:30 Mon–Fri VN cron job in `singapore` region) and `frontend/vercel.json` (OWASP headers + `sin1` edge region).
+  - Added idempotent `scripts/seed_production.py` CLI (`--mode full|daily`) seeding VN30 VAS statements, OHLCV, vectorized Polars Sector RRG snapshots, CafeF/Vietstock news, and verified audited Click-to-Verify BCTC chunks into PostgreSQL & Qdrant, verified by `tests/unit/test_seed_production.py`.
+  - Hardened frontend production dependencies to `next@16.5.3` + `postcss@8.5.35` + ESLint 9 flat config (`0` vulnerabilities on `npm audit --omit=dev`) and updated GitHub Actions CI Node runtime to `22`.
+  - Published final Senior Portfolio `README.md` with Mermaid 5-layer architecture diagram, exact empirical `VN-FinBench-50` 4-tier ablation & 3-year VN30 TA backtest tables, local quickstart, `$0/mo` cloud deploy runbook, and rollback plan; bumped backend & frontend versions to `1.0.0`.
+
+## [0.9.0] - 2026-12-23
+
 ### Added
 - **PR #9 (`feat/nextjs-workstation-and-charts-v5`) — Phase 7 Next.js 14 Interactive Workstation & TradingView Lightweight Charts v5:**
   - Scaffolded security-patched Next.js `14.2.35` App Router frontend (`TypeScript strict`, `TailwindCSS`, WAI-ARIA `tablist` navigation, semantic financial terminal tokens, React `ErrorBoundary`, and typed REST/SSE client in `frontend/lib/api.ts`).

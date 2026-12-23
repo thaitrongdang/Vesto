@@ -385,8 +385,8 @@
 **Estimated scope:** Small (2 files)
 
 ### Checkpoint 5 — Merge PR #5 (`feat/forensic-yoy-diff-and-peer-compare`)
-- [ ] Unit tests Forensic + Peer pass 100%, CI xanh
-- [ ] Merge PR #5 vào `main`, xóa nhánh
+- [x] Unit tests Forensic + Peer pass 100%, CI xanh
+- [x] Merge PR #5 vào `main`, xóa nhánh
 
 ---
 
@@ -399,12 +399,12 @@
 **Description:** Triển khai `src/agents/state.py` theo Section 8.1 của Blueprint v3 (gồm reducers `operator.add` cho `messages` và `execution_logs`) và `src/agents/llm_factory.py` hỗ trợ phân tầng Tier 1 (rẻ/nhanh: Router, News Batch) vs Tier 2 (suy luận sâu: Synthesizer, Stage 2 Critic) có `temperature=0.0` cho Audit & Structured Output.
 
 **Acceptance criteria:**
-- [ ] Toàn bộ structured outputs (`RouterDecision`, `NewsBatchSentiment`, `SynthesisPayload`, `CriticEvaluation`) được ép kiểu chặt bằng Pydantic v2.
-- [ ] Dễ dàng đổi provider (OpenAI / Gemini / Anthropic) qua `.env` mà không sửa code node.
+- [x] Toàn bộ structured outputs (`RouterDecision`, `NewsBatchSentiment`, `SynthesisPayload`, `CriticEvaluation`) được ép kiểu chặt bằng Pydantic v2.
+- [x] Dễ dàng đổi provider (OpenAI / Gemini / Anthropic) qua `.env` mà không sửa code node.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/unit/test_agent_state.py`
-- [ ] Type check: `uv run mypy src/agents/state.py src/agents/llm_factory.py`
+- [x] Tests pass: `uv run pytest tests/unit/test_agent_state.py`
+- [x] Type check: `uv run mypy src/agents/state.py src/agents/llm_factory.py`
 
 **Dependencies:** Task 2  
 **Files likely touched:** `src/agents/__init__.py`, `src/agents/state.py`, `src/agents/llm_factory.py`, `tests/unit/test_agent_state.py`  
@@ -417,11 +417,11 @@
 **Description:** Viết `router_node.py` xử lý mượt cả 2 chế độ (`FULL_REPORT` chạy đủ 4 workers; `COPILOT_CHAT` tự trích xuất `ticker` và chọn đúng tập con workers cần thiết để giảm latency) cùng 4 worker nodes chạy bất đồng bộ: `fa_node.py`, `rag_node.py`, `news_node.py` (chấm 15 tin tiếng Việt trong 1 batch structured call), `ta_node.py`.
 
 **Acceptance criteria:**
-- [ ] Khi hỏi riêng về kỹ thuật/cắt lỗ trong Chat, Router chỉ gọi `quant_ta` (bỏ qua RAG & News).
-- [ ] Khi chạy `FULL_REPORT`, Router tạo đủ 3 `sub_queries` chuyên sâu và kích hoạt đồng thời cả 4 workers.
+- [x] Khi hỏi riêng về kỹ thuật/cắt lỗ trong Chat, Router chỉ gọi `quant_ta` (bỏ qua RAG & News).
+- [x] Khi chạy `FULL_REPORT`, Router tạo đủ 3 `sub_queries` chuyên sâu và kích hoạt đồng thời cả 4 workers.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/unit/test_agent_workers.py`
+- [x] Tests pass: `uv run pytest tests/unit/test_agent_workers.py`
 
 **Dependencies:** Task 7, Task 8, Task 13, Task 17, Task 20  
 **Files likely touched:** `src/agents/prompts/router.py`, `src/agents/nodes/router_node.py`, `src/agents/nodes/workers.py`, `tests/unit/test_agent_workers.py`  
@@ -434,11 +434,11 @@
 **Description:** Viết `synthesizer_node.py` và system prompt chuẩn quỹ đầu tư tiếng Việt bắt buộc tuân thủ: chỉ dùng số liệu từ `fa_metrics` & `ta_analysis`, gắn thẻ trích dẫn `[CITE:chunk_id]`, đính kèm Disclaimer pháp lý, và xuất đồng thời `draft_markdown` + `claimed_fa_metrics` + `claimed_ta_setup` + `used_citation_ids` để phục vụ Stage 1 Verifier. Khi `retry_count > 0`, đọc và sửa triệt để từng lỗi trong `critic_issues`.
 
 **Acceptance criteria:**
-- [ ] Output luôn đúng schema `SynthesisPayload` gồm cả Markdown và danh sách claims để kiểm toán xác định.
-- [ ] Khi nhận `critic_issues` ở lượt retry, prompt truyền thẳng lỗi cụ thể và hướng dẫn sửa bắt buộc.
+- [x] Output luôn đúng schema `SynthesisPayload` gồm cả Markdown và danh sách claims để kiểm toán xác định.
+- [x] Khi nhận `critic_issues` ở lượt retry, prompt truyền thẳng lỗi cụ thể và hướng dẫn sửa bắt buộc.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/unit/test_synthesizer_node.py`
+- [x] Tests pass: `uv run pytest tests/unit/test_synthesizer_node.py`
 
 **Dependencies:** Task 21  
 **Files likely touched:** `src/agents/prompts/synthesizer.py`, `src/agents/nodes/synthesizer_node.py`, `tests/unit/test_synthesizer_node.py`  
@@ -453,11 +453,11 @@
 - `critic_node.py`: nếu Stage 1 FAIL → **short-circuit** bỏ qua Stage 2, trả thẳng lỗi về Synthesizer; chỉ gọi **Stage 2 LLM Semantic Auditor (`temp=0.0`)** khi Stage 1 PASS 100%.
 
 **Acceptance criteria:**
-- [ ] **Adversarial Test Suite bắt 100% 4 loại lỗi tiêm giả lập:** (A) Sai số liệu VAS (`42.5%` vs `38.6%`), (B) Sai logic TA (`Stop-Loss > Entry` hoặc sai `R:R`), (C) Trích dẫn thuyết minh ảo (`[CITE:TM_31_FAKE]`), (D) Mâu thuẫn định tính FA×TA (xúi mua đuổi khi `WAIT_FOR_PULLBACK`).
-- [ ] Chứng minh qua mock spy rằng Stage 2 LLM **không bị gọi** (0 token) khi Stage 1 đã bắt lỗi.
+- [x] **Adversarial Test Suite bắt 100% 4 loại lỗi tiêm giả lập:** (A) Sai số liệu VAS (`42.5%` vs `38.6%`), (B) Sai logic TA (`Stop-Loss > Entry` hoặc sai `R:R`), (C) Trích dẫn thuyết minh ảo (`[CITE:TM_31_FAKE]`), (D) Mâu thuẫn định tính FA×TA (xúi mua đuổi khi `WAIT_FOR_PULLBACK`).
+- [x] Chứng minh qua mock spy rằng Stage 2 LLM **không bị gọi** (0 token) khi Stage 1 đã bắt lỗi.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/unit/test_two_stage_critic.py`
+- [x] Tests pass: `uv run pytest tests/unit/test_two_stage_critic.py`
 
 **Dependencies:** Task 22  
 **Files likely touched:** `src/agents/verifier.py`, `src/agents/prompts/critic.py`, `src/agents/nodes/critic_node.py`, `tests/unit/test_two_stage_critic.py`  
@@ -470,18 +470,18 @@
 **Description:** Ráp nối toàn bộ đồ thị trong `src/agents/graph.py` với Parallel Fan-Out cho 4 workers, Conditional Edge cho vòng lặp tự sửa sai (`max_retries = 2`), bọc `RetryPolicy` cho các node gọi API, và tích hợp `AsyncPostgresSaver` để lưu lịch sử phiên phân tích + Copilot Chat đa lượt theo `thread_id`.
 
 **Acceptance criteria:**
-- [ ] Integration test (mock LLM) xác nhận trọn vẹn luồng: `Router → 4 Workers song song → Synthesizer Draft #1 (bơm lỗi) → Stage 1 FAIL → Synthesizer Draft #2 (đã sửa) → Stage 1 & 2 PASS → END`.
-- [ ] Test hội thoại 2 lượt trên cùng `thread_id` xác nhận lượt 2 đọc được ngữ cảnh từ lượt 1 qua checkpointer.
+- [x] Integration test (mock LLM) xác nhận trọn vẹn luồng: `Router → 4 Workers song song → Synthesizer Draft #1 (bơm lỗi) → Stage 1 FAIL → Synthesizer Draft #2 (đã sửa) → Stage 1 & 2 PASS → END`.
+- [x] Test hội thoại 2 lượt trên cùng `thread_id` xác nhận lượt 2 đọc được ngữ cảnh từ lượt 1 qua checkpointer.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/integration/test_langgraph_workflow.py`
+- [x] Tests pass: `uv run pytest tests/integration/test_langgraph_workflow.py`
 
 **Dependencies:** Task 23  
 **Files likely touched:** `src/agents/graph.py`, `tests/integration/test_langgraph_workflow.py`  
 **Estimated scope:** Small (2 files)
 
 ### Checkpoint 6 — Merge PR #6 (`feat/langgraph-multi-agent-and-2stage-critic`)
-- [ ] Review kỹ với subagent `code-reviewer` cho toàn bộ logic `verifier.py` & `graph.py`
+- [x] Review kỹ với subagent `code-reviewer` cho toàn bộ logic `verifier.py` & `graph.py`
 - [ ] CI xanh 100%, Merge PR #6 vào `main`, tạo milestone tag **`v0.4.0`**, xóa nhánh
 
 ---

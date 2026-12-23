@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **PR #4 (`feat/vietnamese-pdf-parser-and-hybrid-rag`) — Phase 3 Dual-Mode Vietnamese BCTC PDF Parser & Contextual Hybrid RAG:**
+  - Built zero-bloat `DualModeVietnamesePDFParser` (`pdfplumber` + `pymupdf`) keeping financial tables intact as Markdown chunks with exact Click-to-Verify `bbox` coordinates, filtering table regions out of narrative text, and routing low-text scanned red-stamp pages to `GeminiVisionOCRBackend`.
+  - Added Anthropic-style `VietnameseContextualEnricher` (`OpenAIContextLLM` / `GeminiContextLLM` with `asyncio.Semaphore` concurrency control and deterministic metadata fallback).
+  - Implemented `vn_tokenizer` preserving Vietnamese VAS compound financial terms (*"nợ_ngắn_hạn"*, *"phải_thu_khó_đòi"*) and footnote IDs (`thuyết_minh_18`, `v_14`) into deterministic SHA-256 BM25 sparse vectors.
+  - Built `QdrantHybridStore` dual-writing to Qdrant Dense+Sparse collections and PostgreSQL `filing_chunks` (UUIDv5 idempotent point IDs) with native `Prefetch` + `FusionQuery(Fusion.RRF)` and strict `ticker` / `fiscal_year` payload pre-filtering.
+  - Added `OpenAIEmbeddingClient`, `CohereReranker` (`rerank-v3.5` with `min_score=0.35` noise gate), `HybridFinancialRetriever` (multi-query RRF + graceful fallback on reranker errors), and idempotent CLI `scripts/ingest_vn30_pdfs.py`.
+
+## [0.2.0] - 2026-12-23
+
+### Added
 - **PR #3 (`feat/polars-sector-rrg-and-ta-engine`) — Phase 2 Polars Sector RRG, Cycle, Ichimoku, VSA & Confluence:**
   - Built vectorized `Polars` JdK Sector Rotation RRG engine vs `VNINDEX` (4 quadrants, 5-week trails, MA50 sector breadth, `<2s` for 10 sectors × 100 stocks).
   - Implemented Weekly Stan Weinstein 4-stage cycle classifier and zero-look-ahead confirmed Pivot ZigZag (`scipy.signal.argrelextrema`).

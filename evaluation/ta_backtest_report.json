@@ -1,0 +1,705 @@
+{
+  "universe": [
+    "DGC",
+    "FPT",
+    "GAS",
+    "HPG",
+    "MSN",
+    "MWG",
+    "PNJ",
+    "SAB",
+    "SSI",
+    "VNM"
+  ],
+  "start_date": "2023-12-15",
+  "end_date": "2026-12-23",
+  "data_source": "DNSE Entrade Live HOSE Daily OHLCV (3Y Walk-Forward)",
+  "round_trip_cost_pct": 0.25,
+  "settlement_rule": "T+2.5 (min 3 trading sessions)",
+  "execution_rule": "Signal at close(T) -> Entry at open(T+1) -> Zero Look-Ahead",
+  "total_trades": 39,
+  "win_rate": 0.3333,
+  "avg_win_pct": 10.49,
+  "avg_loss_pct": -5.53,
+  "expectancy_pct": -0.19,
+  "profit_factor": 0.95,
+  "total_return_pct": -2.8,
+  "max_drawdown_pct": 14.72,
+  "benchmark_vnindex_return_pct": 45.66,
+  "benchmark_vnindex_max_drawdown_pct": 18.11,
+  "equity_curve": [
+    {
+      "date": "2023-12-15",
+      "strategy_equity": 100.0,
+      "vnindex_equity": 100.0
+    },
+    {
+      "date": "2024-01-03",
+      "strategy_equity": 100.0,
+      "vnindex_equity": 103.8
+    },
+    {
+      "date": "2024-01-19",
+      "strategy_equity": 99.84,
+      "vnindex_equity": 107.18
+    },
+    {
+      "date": "2024-02-06",
+      "strategy_equity": 99.84,
+      "vnindex_equity": 107.82
+    },
+    {
+      "date": "2024-02-29",
+      "strategy_equity": 109.25,
+      "vnindex_equity": 113.65
+    },
+    {
+      "date": "2024-03-18",
+      "strategy_equity": 113.97,
+      "vnindex_equity": 112.82
+    },
+    {
+      "date": "2024-04-03",
+      "strategy_equity": 113.97,
+      "vnindex_equity": 115.35
+    },
+    {
+      "date": "2024-04-22",
+      "strategy_equity": 110.43,
+      "vnindex_equity": 107.98
+    },
+    {
+      "date": "2024-05-13",
+      "strategy_equity": 110.43,
+      "vnindex_equity": 112.51
+    },
+    {
+      "date": "2024-05-29",
+      "strategy_equity": 110.43,
+      "vnindex_equity": 115.45
+    },
+    {
+      "date": "2024-06-14",
+      "strategy_equity": 108.07,
+      "vnindex_equity": 116.11
+    },
+    {
+      "date": "2024-07-02",
+      "strategy_equity": 106.41,
+      "vnindex_equity": 115.19
+    },
+    {
+      "date": "2024-07-18",
+      "strategy_equity": 106.92,
+      "vnindex_equity": 115.62
+    },
+    {
+      "date": "2024-08-05",
+      "strategy_equity": 107.24,
+      "vnindex_equity": 107.78
+    },
+    {
+      "date": "2024-08-22",
+      "strategy_equity": 107.24,
+      "vnindex_equity": 116.37
+    },
+    {
+      "date": "2024-09-11",
+      "strategy_equity": 107.24,
+      "vnindex_equity": 113.7
+    },
+    {
+      "date": "2024-09-27",
+      "strategy_equity": 104.98,
+      "vnindex_equity": 117.11
+    },
+    {
+      "date": "2024-10-15",
+      "strategy_equity": 102.64,
+      "vnindex_equity": 116.22
+    },
+    {
+      "date": "2024-10-31",
+      "strategy_equity": 102.64,
+      "vnindex_equity": 114.71
+    },
+    {
+      "date": "2024-11-18",
+      "strategy_equity": 102.64,
+      "vnindex_equity": 110.42
+    },
+    {
+      "date": "2024-12-04",
+      "strategy_equity": 102.64,
+      "vnindex_equity": 112.53
+    },
+    {
+      "date": "2024-12-20",
+      "strategy_equity": 102.64,
+      "vnindex_equity": 114.08
+    },
+    {
+      "date": "2025-01-08",
+      "strategy_equity": 102.64,
+      "vnindex_equity": 113.49
+    },
+    {
+      "date": "2025-01-24",
+      "strategy_equity": 102.64,
+      "vnindex_equity": 114.76
+    },
+    {
+      "date": "2025-02-18",
+      "strategy_equity": 101.8,
+      "vnindex_equity": 115.95
+    },
+    {
+      "date": "2025-03-06",
+      "strategy_equity": 101.8,
+      "vnindex_equity": 119.59
+    },
+    {
+      "date": "2025-03-24",
+      "strategy_equity": 101.8,
+      "vnindex_equity": 120.69
+    },
+    {
+      "date": "2025-04-10",
+      "strategy_equity": 101.8,
+      "vnindex_equity": 105.99
+    },
+    {
+      "date": "2025-04-28",
+      "strategy_equity": 101.8,
+      "vnindex_equity": 111.29
+    },
+    {
+      "date": "2025-05-19",
+      "strategy_equity": 101.8,
+      "vnindex_equity": 117.6
+    },
+    {
+      "date": "2025-06-04",
+      "strategy_equity": 101.8,
+      "vnindex_equity": 122.08
+    },
+    {
+      "date": "2025-06-20",
+      "strategy_equity": 101.8,
+      "vnindex_equity": 122.41
+    },
+    {
+      "date": "2025-07-08",
+      "strategy_equity": 101.8,
+      "vnindex_equity": 128.41
+    },
+    {
+      "date": "2025-07-24",
+      "strategy_equity": 101.8,
+      "vnindex_equity": 137.99
+    },
+    {
+      "date": "2025-08-11",
+      "strategy_equity": 105.61,
+      "vnindex_equity": 144.87
+    },
+    {
+      "date": "2025-08-27",
+      "strategy_equity": 105.61,
+      "vnindex_equity": 151.75
+    },
+    {
+      "date": "2025-09-16",
+      "strategy_equity": 105.61,
+      "vnindex_equity": 152.49
+    },
+    {
+      "date": "2025-10-02",
+      "strategy_equity": 105.61,
+      "vnindex_equity": 149.93
+    },
+    {
+      "date": "2025-10-20",
+      "strategy_equity": 108.44,
+      "vnindex_equity": 148.46
+    },
+    {
+      "date": "2025-11-05",
+      "strategy_equity": 108.44,
+      "vnindex_equity": 150.13
+    },
+    {
+      "date": "2025-11-21",
+      "strategy_equity": 107.85,
+      "vnindex_equity": 150.13
+    },
+    {
+      "date": "2025-12-09",
+      "strategy_equity": 107.85,
+      "vnindex_equity": 158.5
+    },
+    {
+      "date": "2025-12-25",
+      "strategy_equity": 103.32,
+      "vnindex_equity": 158.11
+    },
+    {
+      "date": "2026-01-14",
+      "strategy_equity": 110.47,
+      "vnindex_equity": 171.86
+    },
+    {
+      "date": "2026-01-30",
+      "strategy_equity": 109.3,
+      "vnindex_equity": 165.93
+    },
+    {
+      "date": "2026-02-24",
+      "strategy_equity": 106.12,
+      "vnindex_equity": 169.43
+    },
+    {
+      "date": "2026-03-12",
+      "strategy_equity": 97.2,
+      "vnindex_equity": 155.09
+    },
+    {
+      "date": "2026-03-30",
+      "strategy_equity": 97.2,
+      "vnindex_equity": 150.82
+    },
+    {
+      "date": "2026-04-15",
+      "strategy_equity": 97.2,
+      "vnindex_equity": 163.35
+    },
+    {
+      "date": "2026-05-06",
+      "strategy_equity": 97.2,
+      "vnindex_equity": 171.57
+    },
+    {
+      "date": "2026-05-22",
+      "strategy_equity": 97.2,
+      "vnindex_equity": 170.29
+    },
+    {
+      "date": "2026-06-09",
+      "strategy_equity": 97.2,
+      "vnindex_equity": 162.66
+    },
+    {
+      "date": "2026-06-25",
+      "strategy_equity": 97.2,
+      "vnindex_equity": 169.02
+    },
+    {
+      "date": "2026-07-13",
+      "strategy_equity": 97.2,
+      "vnindex_equity": 163.34
+    },
+    {
+      "date": "2026-07-29",
+      "strategy_equity": 97.2,
+      "vnindex_equity": 154.65
+    },
+    {
+      "date": "2026-08-14",
+      "strategy_equity": 97.2,
+      "vnindex_equity": 156.86
+    },
+    {
+      "date": "2026-09-04",
+      "strategy_equity": 97.2,
+      "vnindex_equity": 168.11
+    },
+    {
+      "date": "2026-09-22",
+      "strategy_equity": 97.2,
+      "vnindex_equity": 164.83
+    },
+    {
+      "date": "2026-10-08",
+      "strategy_equity": 97.2,
+      "vnindex_equity": 157.76
+    },
+    {
+      "date": "2026-10-26",
+      "strategy_equity": 97.2,
+      "vnindex_equity": 159.99
+    },
+    {
+      "date": "2026-11-11",
+      "strategy_equity": 97.2,
+      "vnindex_equity": 158.48
+    },
+    {
+      "date": "2026-11-30",
+      "strategy_equity": 97.2,
+      "vnindex_equity": 149.93
+    },
+    {
+      "date": "2026-12-16",
+      "strategy_equity": 97.2,
+      "vnindex_equity": 150.38
+    },
+    {
+      "date": "2026-12-23",
+      "strategy_equity": 97.2,
+      "vnindex_equity": 145.66
+    }
+  ],
+  "sample_trades": [
+    {
+      "ticker": "HPG",
+      "signal_date": "2023-12-21",
+      "entry_date": "2023-12-22",
+      "exit_date": "2024-01-15",
+      "entry_price": 18.4,
+      "exit_price": 18.33,
+      "stop_loss": 17.42,
+      "target_1": 21.32,
+      "exit_reason": "TREND_EXIT",
+      "gross_return_pct": -0.3804,
+      "net_return_pct": -0.6304,
+      "holding_bars": 15
+    },
+    {
+      "ticker": "FPT",
+      "signal_date": "2023-12-21",
+      "entry_date": "2023-12-22",
+      "exit_date": "2024-02-26",
+      "entry_price": 60.95,
+      "exit_price": 68.74,
+      "stop_loss": 58.35,
+      "target_1": 68.74,
+      "exit_reason": "TARGET_HIT",
+      "gross_return_pct": 12.781,
+      "net_return_pct": 12.531,
+      "holding_bars": 40
+    },
+    {
+      "ticker": "HPG",
+      "signal_date": "2024-01-18",
+      "entry_date": "2024-01-19",
+      "exit_date": "2024-02-28",
+      "entry_price": 18.76,
+      "exit_price": 20.91,
+      "stop_loss": 18.04,
+      "target_1": 20.91,
+      "exit_reason": "TARGET_HIT",
+      "gross_return_pct": 11.4606,
+      "net_return_pct": 11.2106,
+      "holding_bars": 23
+    },
+    {
+      "ticker": "SSI",
+      "signal_date": "2024-01-03",
+      "entry_date": "2024-01-04",
+      "exit_date": "2024-02-29",
+      "entry_price": 18.29,
+      "exit_price": 20.68,
+      "stop_loss": 17.49,
+      "target_1": 20.68,
+      "exit_reason": "TARGET_HIT",
+      "gross_return_pct": 13.0672,
+      "net_return_pct": 12.8172,
+      "holding_bars": 35
+    },
+    {
+      "ticker": "PNJ",
+      "signal_date": "2023-12-21",
+      "entry_date": "2023-12-22",
+      "exit_date": "2024-03-11",
+      "entry_price": 53.14,
+      "exit_price": 62.47,
+      "stop_loss": 50.03,
+      "target_1": 62.47,
+      "exit_reason": "TARGET_HIT",
+      "gross_return_pct": 17.5574,
+      "net_return_pct": 17.3074,
+      "holding_bars": 50
+    },
+    {
+      "ticker": "DGC",
+      "signal_date": "2024-03-06",
+      "entry_date": "2024-03-07",
+      "exit_date": "2024-04-15",
+      "entry_price": 86.9,
+      "exit_price": 85.89,
+      "stop_loss": 74.23,
+      "target_1": 124.91,
+      "exit_reason": "TREND_EXIT",
+      "gross_return_pct": -1.1623,
+      "net_return_pct": -1.4123,
+      "holding_bars": 27
+    },
+    {
+      "ticker": "SSI",
+      "signal_date": "2024-03-01",
+      "entry_date": "2024-03-04",
+      "exit_date": "2024-04-15",
+      "entry_price": 20.95,
+      "exit_price": 19.37,
+      "stop_loss": 19.24,
+      "target_1": 26.08,
+      "exit_reason": "TREND_EXIT",
+      "gross_return_pct": -7.5418,
+      "net_return_pct": -7.7918,
+      "holding_bars": 30
+    },
+    {
+      "ticker": "PNJ",
+      "signal_date": "2024-03-18",
+      "entry_date": "2024-03-19",
+      "exit_date": "2024-04-17",
+      "entry_price": 61.15,
+      "exit_price": 58.86,
+      "stop_loss": 55.96,
+      "target_1": 76.72,
+      "exit_reason": "TREND_EXIT",
+      "gross_return_pct": -3.7449,
+      "net_return_pct": -3.9949,
+      "holding_bars": 21
+    },
+    {
+      "ticker": "FPT",
+      "signal_date": "2024-02-27",
+      "entry_date": "2024-02-28",
+      "exit_date": "2024-04-19",
+      "entry_price": 69.28,
+      "exit_price": 69.94,
+      "stop_loss": 65.52,
+      "target_1": 80.56,
+      "exit_reason": "TREND_EXIT",
+      "gross_return_pct": 0.9527,
+      "net_return_pct": 0.7027,
+      "holding_bars": 36
+    },
+    {
+      "ticker": "PNJ",
+      "signal_date": "2024-05-08",
+      "entry_date": "2024-05-09",
+      "exit_date": "2024-05-30",
+      "entry_price": 62.11,
+      "exit_price": 59.12,
+      "stop_loss": 57.44,
+      "target_1": 76.11,
+      "exit_reason": "TREND_EXIT",
+      "gross_return_pct": -4.814,
+      "net_return_pct": -5.064,
+      "holding_bars": 15
+    },
+    {
+      "ticker": "DGC",
+      "signal_date": "2024-05-08",
+      "entry_date": "2024-05-09",
+      "exit_date": "2024-06-06",
+      "entry_price": 96.63,
+      "exit_price": 93.46,
+      "stop_loss": 86.95,
+      "target_1": 125.67,
+      "exit_reason": "TREND_EXIT",
+      "gross_return_pct": -3.2806,
+      "net_return_pct": -3.5306,
+      "holding_bars": 20
+    },
+    {
+      "ticker": "DGC",
+      "signal_date": "2024-06-19",
+      "entry_date": "2024-06-20",
+      "exit_date": "2024-06-28",
+      "entry_price": 99.18,
+      "exit_price": 93.33,
+      "stop_loss": 93.33,
+      "target_1": 116.73,
+      "exit_reason": "STOP_LOSS",
+      "gross_return_pct": -5.8984,
+      "net_return_pct": -6.1484,
+      "holding_bars": 6
+    },
+    {
+      "ticker": "HPG",
+      "signal_date": "2024-05-07",
+      "entry_date": "2024-05-08",
+      "exit_date": "2024-07-12",
+      "entry_price": 20.39,
+      "exit_price": 21.2,
+      "stop_loss": 19.14,
+      "target_1": 24.13,
+      "exit_reason": "TREND_EXIT",
+      "gross_return_pct": 3.9725,
+      "net_return_pct": 3.7225,
+      "holding_bars": 47
+    },
+    {
+      "ticker": "MSN",
+      "signal_date": "2024-05-21",
+      "entry_date": "2024-05-22",
+      "exit_date": "2024-07-12",
+      "entry_price": 76.0,
+      "exit_price": 74.8,
+      "stop_loss": 71.14,
+      "target_1": 90.57,
+      "exit_reason": "TREND_EXIT",
+      "gross_return_pct": -1.5789,
+      "net_return_pct": -1.8289,
+      "holding_bars": 37
+    },
+    {
+      "ticker": "DGC",
+      "signal_date": "2024-07-03",
+      "entry_date": "2024-07-04",
+      "exit_date": "2024-07-22",
+      "entry_price": 96.86,
+      "exit_price": 89.37,
+      "stop_loss": 89.37,
+      "target_1": 119.34,
+      "exit_reason": "STOP_LOSS",
+      "gross_return_pct": -7.7328,
+      "net_return_pct": -7.9828,
+      "holding_bars": 12
+    },
+    {
+      "ticker": "FPT",
+      "signal_date": "2024-05-17",
+      "entry_date": "2024-05-20",
+      "exit_date": "2024-07-22",
+      "entry_price": 86.74,
+      "exit_price": 92.18,
+      "stop_loss": 75.59,
+      "target_1": 120.19,
+      "exit_reason": "TREND_EXIT",
+      "gross_return_pct": 6.2716,
+      "net_return_pct": 6.0216,
+      "holding_bars": 45
+    },
+    {
+      "ticker": "MWG",
+      "signal_date": "2024-05-15",
+      "entry_date": "2024-05-16",
+      "exit_date": "2024-07-23",
+      "entry_price": 57.88,
+      "exit_price": 59.87,
+      "stop_loss": 49.54,
+      "target_1": 82.9,
+      "exit_reason": "TREND_EXIT",
+      "gross_return_pct": 3.4381,
+      "net_return_pct": 3.1881,
+      "holding_bars": 48
+    },
+    {
+      "ticker": "MSN",
+      "signal_date": "2024-08-20",
+      "entry_date": "2024-08-21",
+      "exit_date": "2024-09-13",
+      "entry_price": 77.6,
+      "exit_price": 74.2,
+      "stop_loss": 72.21,
+      "target_1": 93.78,
+      "exit_reason": "TREND_EXIT",
+      "gross_return_pct": -4.3814,
+      "net_return_pct": -4.6314,
+      "holding_bars": 15
+    },
+    {
+      "ticker": "GAS",
+      "signal_date": "2024-08-27",
+      "entry_date": "2024-08-28",
+      "exit_date": "2024-09-20",
+      "entry_price": 69.35,
+      "exit_price": 66.87,
+      "stop_loss": 65.86,
+      "target_1": 79.81,
+      "exit_reason": "TREND_EXIT",
+      "gross_return_pct": -3.5761,
+      "net_return_pct": -3.8261,
+      "holding_bars": 15
+    },
+    {
+      "ticker": "VNM",
+      "signal_date": "2024-08-19",
+      "entry_date": "2024-08-20",
+      "exit_date": "2024-10-02",
+      "entry_price": 60.56,
+      "exit_price": 57.79,
+      "stop_loss": 56.64,
+      "target_1": 72.31,
+      "exit_reason": "TREND_EXIT",
+      "gross_return_pct": -4.574,
+      "net_return_pct": -4.824,
+      "holding_bars": 29
+    },
+    {
+      "ticker": "MWG",
+      "signal_date": "2024-08-19",
+      "entry_date": "2024-08-20",
+      "exit_date": "2024-10-03",
+      "entry_price": 66.1,
+      "exit_price": 63.51,
+      "stop_loss": 60.19,
+      "target_1": 83.83,
+      "exit_reason": "TREND_EXIT",
+      "gross_return_pct": -3.9183,
+      "net_return_pct": -4.1683,
+      "holding_bars": 30
+    },
+    {
+      "ticker": "FPT",
+      "signal_date": "2024-08-28",
+      "entry_date": "2024-08-29",
+      "exit_date": "2024-10-22",
+      "entry_price": 98.64,
+      "exit_price": 98.88,
+      "stop_loss": 94.33,
+      "target_1": 111.57,
+      "exit_reason": "TREND_EXIT",
+      "gross_return_pct": 0.2433,
+      "net_return_pct": -0.0067,
+      "holding_bars": 36
+    },
+    {
+      "ticker": "FPT",
+      "signal_date": "2024-12-10",
+      "entry_date": "2024-12-11",
+      "exit_date": "2025-02-03",
+      "entry_price": 112.2,
+      "exit_price": 108.84,
+      "stop_loss": 104.44,
+      "target_1": 135.48,
+      "exit_reason": "TREND_EXIT",
+      "gross_return_pct": -2.9947,
+      "net_return_pct": -3.2447,
+      "holding_bars": 32
+    },
+    {
+      "ticker": "MWG",
+      "signal_date": "2025-07-01",
+      "entry_date": "2025-07-02",
+      "exit_date": "2025-08-11",
+      "entry_price": 61.79,
+      "exit_price": 71.19,
+      "stop_loss": 58.66,
+      "target_1": 71.19,
+      "exit_reason": "TARGET_HIT",
+      "gross_return_pct": 15.2128,
+      "net_return_pct": 14.9628,
+      "holding_bars": 28
+    },
+    {
+      "ticker": "HPG",
+      "signal_date": "2025-08-07",
+      "entry_date": "2025-08-08",
+      "exit_date": "2025-10-03",
+      "entry_price": 25.54,
+      "exit_price": 24.68,
+      "stop_loss": 21.85,
+      "target_1": 36.61,
+      "exit_reason": "TREND_EXIT",
+      "gross_return_pct": -3.3673,
+      "net_return_pct": -3.6173,
+      "holding_bars": 38
+    }
+  ],
+  "disclaimer": "Kết quả kiểm thử quá khứ (Walk-Forward Backtest) đã trừ 0.25% phí/thuế HOSE & quy tắc T+2.5 chỉ nhằm mục đích kiểm định định lượng, không đảm bảo lợi nhuận tương lai."
+}

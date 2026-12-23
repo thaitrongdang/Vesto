@@ -21,7 +21,7 @@ from src.agents.graph import build_vesto_graph, create_checkpointer
 from src.agents.llm_factory import TieredLLMFactory
 from src.agents.nodes.workers import WorkerDependencies
 from src.api.dependencies import AppContainer
-from src.api.routes import analysis, chart, documents, forensic, health, sectors
+from src.api.routes import analysis, benchmarks, chart, documents, forensic, health, sectors
 from src.core.config import Settings, get_settings
 from src.core.database import DatabaseManager, create_redis_client
 from src.core.tracing import VestoTracer
@@ -355,6 +355,7 @@ def create_app(
     app.include_router(chart.router)
     app.include_router(forensic.router)
     app.include_router(analysis.router)
+    app.include_router(benchmarks.router)
     app.include_router(documents.router)
     return app
 

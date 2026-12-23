@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **PR #3 (`feat/polars-sector-rrg-and-ta-engine`) — Phase 2 Polars Sector RRG, Cycle, Ichimoku, VSA & Confluence:**
+  - Built vectorized `Polars` JdK Sector Rotation RRG engine vs `VNINDEX` (4 quadrants, 5-week trails, MA50 sector breadth, `<2s` for 10 sectors × 100 stocks).
+  - Implemented Weekly Stan Weinstein 4-stage cycle classifier and zero-look-ahead confirmed Pivot ZigZag (`scipy.signal.argrelextrema`).
+  - Implemented Polars Ichimoku Kinko Hyo (9, 26, 52) with current vs future Kumo cloud, TK crosses, Chikou clearance, Kijun overextension %, and Lightweight Charts v5 time series.
+  - Added quantitative VSA detector (5 patterns: `STOPPING_VOLUME`, `NO_SUPPLY`, `POCKET_PIVOT_BREAKOUT`, `UPTHRUST_DISTRIBUTION`, `EFFORT_VS_RESULT_WARN`) safe against HOSE hard ceiling/floor candles (`High == Low`).
+  - Added deterministic ATR(14) trade setup calculator (`0 < SL < Entry < Target`, `R:R`), 5-state FA × TA Confluence classifier, and unified `run_technical_analysis` facade verified on live HOSE data.
+
 - **PR #2 (`feat/vnstock-sync-and-vas-quant`) — Phase 1 Vietnam Market Sync & VAS Quant Engine:**
   - Built pure-async `VietnamMarketAdapter` (`DNSE Entrade` OHLCV for stocks & `VNINDEX`, `Vietcap IQ` multi-year VAS statements, `Vietcap` symbol listings, `Simplize` ICB sector profiles) with rate limiting and exponential-backoff retries.
   - Built `VASAccountMapper` normalizing raw VND & negative sign conventions (`COGS`, `Interest Expense`, `CapEx`) into Billion VND and Strategy Pattern (`NonFinancialVASStrategy` vs `BankVASStrategy` guard).

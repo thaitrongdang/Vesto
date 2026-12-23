@@ -60,5 +60,3 @@ services:
         value: https://us.cloud.langfuse.com
       - key: CORS_ORIGINS
         value: https://vesto-green.vercel.app,https://vesto-thaitrongdangs-projects.vercel.app
-      - key: API_ACCESS_KEY
-        sync: false

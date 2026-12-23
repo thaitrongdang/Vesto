@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **PR #6 (`feat/langgraph-multi-agent-and-2stage-critic`) — Phase 4 LangGraph Multi-Agent Orchestrator & 2-Stage Critic Guardrail:**
+  - Defined `AgentState` (`operator.add` reducers for `messages` & `execution_logs`), `GraphNode` protocol, full Pydantic v2 structured output contracts (`RouterDecision`, `NewsBatchSentiment`, `SynthesisPayload`, `CriticIssue`, `CriticEvaluation`), and `TieredLLMFactory` (OpenAI + Google Gemini Tier 1/Tier 2 routing + `RetryPolicy`).
+  - Built Hybrid Router/Planner (`FULL_REPORT` parallel 4-worker fan-out + `COPILOT_CHAT` ticker switching and minimal-worker subset routing) and 4 fault-isolated parallel workers (`quant_fa`, `hybrid_rag`, `news` batching 15 VN headlines in 1 LLM call, `quant_ta`).
+  - Built FA × TA Confluence Synthesizer node with institutional Vietnamese prompts, structured claim extraction, automatic legal disclaimer enforcement, and retry self-correction mandate injection.
+  - Built Two-Stage Critic Guardrail: Stage 1 `<20ms / $0` deterministic Python Verifier (`normalize_vn_unit`, VAS math `<=0.01%`, TA `0 < SL < Entry < TP1 < TP2` & `R:R` invariants, `[CITE:chunk_id]` whitelist) with Stage 2 short-circuit, plus Stage 2 LLM Semantic Auditor (`temperature=0.0`), proven via 4-class Adversarial Test Suite.
+  - Compiled cyclic `StateGraph` (`Send` parallel fan-out, `max_retries=2` guard, `AsyncPostgresSaver` + `MemorySaver` offline fallback) verified end-to-end across self-correction and multi-turn `thread_id` chat integration tests.
+
 - **PR #5 (`feat/forensic-yoy-diff-and-peer-compare`) — Phase 3B Forensic YoY BCTC Diff & Quantitative ICB Peer Comparator:**
   - Built `ForensicYoYDiffEngine` aligning consecutive audited BCTC footnotes via cosine similarity (dense embeddings or offline Vietnamese BM25 sparse fallback), classifying `NEW_RISK_ADDED`, `TONE_SHIFT`, and `RISK_REMOVED`, generating Vietnamese audit implications in a single batched structured LLM call (`OpenAIDiffSummarizer` / `GeminiDiffSummarizer` + deterministic fallback), and caching results idempotently in PostgreSQL `filing_diffs`.
   - Built deterministic `build_peer_comparison_matrix` and async `compare_peers_from_db` comparing 2–5 ICB peers strictly from persisted `financial_snapshots` (15 VAS ratios/growth metrics, direction-aware leaders/laggards, medians, spreads, red-flag tallies, Vietnamese highlights) with VAS compliance guards blocking mixed Bank vs Non-Financial comparisons.

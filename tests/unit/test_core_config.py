@@ -25,19 +25,25 @@ def test_settings_defaults_and_tiered_llm_providers() -> None:
 
 @pytest.mark.unit
 def test_settings_normalizes_neon_postgres_url_to_asyncpg() -> None:
-    """Plain postgresql:// or postgres:// URLs from Neon/Render must upgrade to asyncpg."""
+    """Plain postgresql:// or postgres:// URLs from Neon/Render must upgrade cleanly for asyncpg."""
     neon_settings = Settings(
         _env_file=None,
-        postgres_url="postgresql://user:pass@ep-cool-host.neon.tech/vesto?sslmode=require",
+        postgres_url=(
+            "postgresql://user:pass@ep-cool-host-pooler.ap-southeast-1.aws.neon.tech/"
+            "neondb?sslmode=require&channel_binding=require"
+        ),
     )
     assert neon_settings.async_database_url.startswith("postgresql+asyncpg://")
+    assert "ssl=require" in neon_settings.async_database_url
+    assert "sslmode=" not in neon_settings.async_database_url
+    assert "channel_binding=" not in neon_settings.async_database_url
     assert neon_settings.is_sqlite is False
 
     short_pg = Settings(
         _env_file=None,
         postgres_url="postgres://user:pass@localhost:5432/vesto",
     )
-    assert short_pg.async_database_url.startswith("postgresql+asyncpg://")
+    assert short_pg.async_database_url == "postgresql+asyncpg://user:pass@localhost:5432/vesto"
 
 
 @pytest.mark.unit

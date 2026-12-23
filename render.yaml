@@ -56,7 +56,7 @@ services:
       - key: LANGFUSE_SECRET_KEY
         sync: false
       - key: LANGFUSE_HOST
-        value: https://cloud.langfuse.com
+        value: https://us.cloud.langfuse.com
       - key: CORS_ORIGINS
         sync: false
       - key: API_ACCESS_KEY

@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
+import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any, Literal
 
+import structlog
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
@@ -24,6 +27,8 @@ from src.agents.nodes.workers import WorkerDependencies, make_worker_nodes
 from src.agents.prompts.context import strip_invalid_citations
 from src.agents.state import DEFAULT_TARGET_YEAR, AgentState
 from src.agents.verifier import build_allowed_citation_ids
+
+logger = structlog.get_logger(__name__)
 
 UNVERIFIED_BANNER_VI = (
     "> ⚠️ **CẢNH BÁO KIỂM TOÁN (CHƯA ĐẠT XÁC MINH 2-STAGE CRITIC):** "
@@ -55,6 +60,15 @@ async def create_checkpointer(database_url: str) -> AsyncIterator[BaseCheckpoint
     """Yield pooled AsyncPostgresSaver (Neon/Postgres safe) or MemorySaver for SQLite/offline."""
     cleaned = database_url.strip()
     if not cleaned or cleaned.startswith("sqlite"):
+        yield MemorySaver()
+        return
+
+    # psycopg3 async cannot run on Windows ProactorEventLoop; fail fast to MemorySaver locally
+    if sys.platform == "win32" and type(asyncio.get_running_loop()).__name__ == "ProactorEventLoop":
+        logger.warning(
+            "checkpointer_fallback_windows_proactor",
+            hint="Use SelectorEventLoop on Windows or Linux/Docker for AsyncPostgresSaver.",
+        )
         yield MemorySaver()
         return
 

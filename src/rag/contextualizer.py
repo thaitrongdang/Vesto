@@ -46,7 +46,12 @@ class OpenAIContextLLM:
     ) -> None:
         self._api_key = api_key
         self._model = model
+        self._owns_client = client is None
         self._client = client or httpx.AsyncClient(timeout=30.0)
+
+    async def aclose(self) -> None:
+        if self._owns_client:
+            await self._client.aclose()
 
     async def __call__(self, prompt: str) -> str:
         payload: dict[str, Any] = {
@@ -77,7 +82,12 @@ class GeminiContextLLM:
     ) -> None:
         self._api_key = api_key
         self._model = model
+        self._owns_client = client is None
         self._client = client or httpx.AsyncClient(timeout=30.0)
+
+    async def aclose(self) -> None:
+        if self._owns_client:
+            await self._client.aclose()
 
     async def __call__(self, prompt: str) -> str:
         url = (

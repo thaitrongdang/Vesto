@@ -6,6 +6,11 @@ from src.rag.contextualizer import (
     VietnameseContextualEnricher,
     build_deterministic_context_prefix,
 )
+from src.rag.hybrid_retriever import (
+    CohereReranker,
+    HybridFinancialRetriever,
+    OpenAIEmbeddingClient,
+)
 from src.rag.pdf_parser import (
     DualModeVietnamesePDFParser,
     GeminiVisionOCRBackend,
@@ -16,10 +21,13 @@ from src.rag.vector_store import QdrantHybridStore
 from src.rag.vn_tokenizer import build_bm25_sparse_vector, tokenize_vietnamese_financial
 
 __all__ = [
+    "CohereReranker",
     "DualModeVietnamesePDFParser",
     "GeminiContextLLM",
     "GeminiVisionOCRBackend",
+    "HybridFinancialRetriever",
     "OpenAIContextLLM",
+    "OpenAIEmbeddingClient",
     "ParsedChunk",
     "QdrantHybridStore",
     "RetrievedChunk",

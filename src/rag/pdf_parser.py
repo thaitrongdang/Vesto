@@ -113,6 +113,10 @@ class GeminiVisionOCRBackend:
         self._owns_client = client is None
         self._client = client or httpx.AsyncClient(timeout=45.0)
 
+    async def aclose(self) -> None:
+        if self._owns_client:
+            await self._client.aclose()
+
     async def __call__(self, image_bytes: bytes, page_number: int) -> str:
         b64 = base64.b64encode(image_bytes).decode("ascii")
         prompt = (

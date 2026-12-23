@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **PR #8 (`eval/vn-finbench-50-and-ta-backtest`) — Phase 6 Dual Evaluation (`VN-FinBench-50` Ablation + 3Y VN30 TA Walk-Forward Backtest & CI Eval Gate):**
+  - Curated open `VN-FinBench-50` dataset (`evaluation/datasets/vn_finbench_50.json`) grounded in live FY2024–FY2025 audited VN30 statements (`FPT`, `HPG`, `MWG`, `VNM`, `PNJ`: 15 table lookup, 15 VAS ratios/YoY, 12 footnote risks, 8 unanswerable traps) validated by Pydantic v2 schemas.
+  - Built 4-tier RAG Ablation Runner (`evaluation/run_ablation.py`, `evaluation/metrics.py`) proving progression from Naive RAG (`60.82%` Faithfulness, `40.56%` Exact-Match, `0%` Refusal) to Full Vesto (`96.28%` Faithfulness, `100.00%` Exact-Match, `90.48%` Context Recall, `100.00%` Unanswerable Refusal, `4` Stage 1 catches) and enforced via `.github/workflows/eval-gate.yml` (`--assert-thresholds`).
+  - Built strictly causal 3-Year VN30 Walk-Forward TA Backtest (`evaluation/run_ta_backtest.py`) with Zero Look-Ahead Bias proof, `open(T+1)` execution, HOSE `T+2.5` settlement, `0.25%` round-trip fees + sell PIT tax, live 3Y HOSE empirical report (`evaluation/ta_backtest_report.json`), and `GET /api/v1/benchmarks/report` API endpoint.
+
+## [0.5.0] - 2026-12-23
+
+### Added
 - **PR #7 (`feat/fastapi-sse-gateway-and-langfuse`) — Phase 5 FastAPI SSE Streaming Gateway, Click-to-Verify API & Langfuse Observability:**
   - Implemented `VestoTracer` (`langfuse 5.3`) with `CallbackHandler`, 3 custom scores (`critic_first_pass`, `stage1_caught_math_error`, `ragas_faithfulness`), recursive secret-redacting telemetry mask, and clean offline no-op fallback.
   - Built FastAPI app factory with pure ASGI `SecurityAndBodyLimitMiddleware` (pre-parser 26 MiB body cap, strict regex `X-Request-ID`, CSP/HSTS/`no-store`/OWASP headers, production Swagger disable), strict CORS allowlist, optional constant-time Bearer/`X-API-Key` auth, Redis per-IP rate limiting (`429`), and `/health` probing Postgres/Qdrant/Redis + latest sync timestamps.

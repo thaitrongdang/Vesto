@@ -544,7 +544,7 @@
 ### Checkpoint 7 — Merge PR #7 (`feat/fastapi-sse-gateway-and-langfuse`)
 - [x] Toàn bộ Backend API chạy end-to-end với Swagger UI sạch, SSE stream mượt, trace hiện trên Langfuse
 - [x] Chạy `security-auditor` review file upload + CORS + error handling
-- [ ] Merge PR #7 vào `main`, tạo milestone tag **`v0.5.0`**, xóa nhánh
+- [x] Merge PR #7 vào `main`, tạo milestone tag **`v0.5.0`**, xóa nhánh
 
 ---
 
@@ -557,11 +557,11 @@
 **Description:** Soạn thảo `evaluation/datasets/vn_finbench_50.json` gồm 50 câu hỏi thẩm định có đáp án chuẩn từ BCTC kiểm toán thật của 5 mã VN30 (`FPT`, `HPG`, `MWG`, `VNM`, `PNJ`): 15 câu tra cứu bảng, 15 câu tính tỷ số VAS, 12 câu rủi ro thuyết minh kiểm toán, và 8 câu hỏi bẫy không có trong BCTC (kèm `expected_refusal: true`).
 
 **Acceptance criteria:**
-- [ ] Đủ 50 mẫu validate qua Pydantic `BenchmarkItem` schema, mọi câu đều ghi rõ `ticker`, `fiscal_year`, `category`, `ground_truth_answer`, `expected_numbers`, `source_page`.
-- [ ] Đảm bảo phân bố cân bằng trên cả 5 mã doanh nghiệp và đủ 8 câu bẫy chống ảo giác.
+- [x] Đủ 50 mẫu validate qua Pydantic `BenchmarkItem` schema, mọi câu đều ghi rõ `ticker`, `fiscal_year`, `category`, `ground_truth_answer`, `expected_numbers`, `source_page`.
+- [x] Đảm bảo phân bố cân bằng trên cả 5 mã doanh nghiệp và đủ 8 câu bẫy chống ảo giác.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/unit/test_benchmark_dataset.py`
+- [x] Tests pass: `uv run pytest tests/unit/test_benchmark_dataset.py`
 
 **Dependencies:** Task 17  
 **Files likely touched:** `evaluation/__init__.py`, `evaluation/schemas.py`, `evaluation/datasets/vn_finbench_50.json`, `tests/unit/test_benchmark_dataset.py`  
@@ -574,12 +574,12 @@
 **Description:** Viết `evaluation/run_ablation.py` chạy so sánh công bằng 4 kiến trúc (`Naive RAG` → `Hybrid Dense+BM25` → `+Contextual+Cohere Rerank 3.5` → `Full Vesto + 2-Stage Critic`) trên `VN-FinBench-50`, xuất `evaluation/benchmark_results.md` & JSON cho Frontend, và cấu hình `.github/workflows/eval-gate.yml` tự động chặn PR nếu tụt ngưỡng (`Faithfulness < 0.95` hoặc `Exact-Match < 0.98`).
 
 **Acceptance criteria:**
-- [ ] Tính tự động đủ 5 trục: Ragas `Faithfulness`, Python `Numerical Exact-Match`, `Context Recall`, `Unanswerable Refusal Rate`, `P95 Latency` & `Cost/Query ($)`.
-- [ ] Cờ `--assert-thresholds` trả về exit code `1` nếu bất kỳ chỉ số nào dưới ngưỡng Production.
+- [x] Tính tự động đủ 5 trục: Ragas `Faithfulness`, Python `Numerical Exact-Match`, `Context Recall`, `Unanswerable Refusal Rate`, `P95 Latency` & `Cost/Query ($)`.
+- [x] Cờ `--assert-thresholds` trả về exit code `1` nếu bất kỳ chỉ số nào dưới ngưỡng Production.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/unit/test_ablation_metrics.py`
-- [ ] Manual check: Chạy Official Ablation ghi lại bảng số liệu thật vào `evaluation/benchmark_results.md`
+- [x] Tests pass: `uv run pytest tests/unit/test_ablation_metrics.py`
+- [x] Manual check: Chạy Official Ablation ghi lại bảng số liệu thật vào `evaluation/benchmark_results.md`
 
 **Dependencies:** Task 27, Task 28  
 **Files likely touched:** `evaluation/metrics.py`, `evaluation/run_ablation.py`, `evaluation/benchmark_results.md`, `.github/workflows/eval-gate.yml`, `tests/unit/test_ablation_metrics.py`  
@@ -592,19 +592,19 @@
 **Description:** Viết `evaluation/run_ta_backtest.py` kiểm thử bộ tín hiệu hợp lưu trên 3 năm dữ liệu lịch sử VN30: tuân thủ tuyệt đối **Zero Look-Ahead Bias** (khớp lệnh tại giá mở cửa `T+1`), quy tắc `T+2.5` của HOSE, trừ đủ **0.25% phí giao dịch + thuế bán**, báo cáo *Win-Rate, Expectancy, Profit Factor, Max Drawdown* so với `VN-Index`; nối endpoint `GET /api/v1/benchmarks/report`.
 
 **Acceptance criteria:**
-- [ ] Unit test kiểm chứng chặt chẽ **Zero Look-Ahead Bias** (thay đổi giá tương lai từ `T+2` trở đi không làm thay đổi tín hiệu ngày `T`).
-- [ ] Kết quả backtest được xuất JSON phục vụ trực tiếp Tab 4 của Frontend.
+- [x] Unit test kiểm chứng chặt chẽ **Zero Look-Ahead Bias** (thay đổi giá tương lai từ `T+2` trở đi không làm thay đổi tín hiệu ngày `T`).
+- [x] Kết quả backtest được xuất JSON phục vụ trực tiếp Tab 4 của Frontend.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/unit/test_ta_backtest.py`
-- [ ] Manual check: Chạy `uv run python evaluation/run_ta_backtest.py` xuất báo cáo sạch
+- [x] Tests pass: `uv run pytest tests/unit/test_ta_backtest.py`
+- [x] Manual check: Chạy `uv run python -m evaluation.run_ta_backtest --live` xuất báo cáo sạch
 
 **Dependencies:** Task 13, Task 26  
 **Files likely touched:** `evaluation/run_ta_backtest.py`, `src/api/routes/benchmarks.py`, `tests/unit/test_ta_backtest.py`  
 **Estimated scope:** Small (3 files)
 
 ### Checkpoint 8 — Merge PR #8 (`eval/vn-finbench-50-and-ta-backtest`)
-- [ ] Có bảng số liệu thật từ cả `VN-FinBench-50` Ablation lẫn 3Y VN30 TA Backtest
+- [x] Có bảng số liệu thật từ cả `VN-FinBench-50` Ablation lẫn 3Y VN30 TA Backtest
 - [ ] CI xanh, Merge PR #8 vào `main`, tạo milestone tag **`v0.6.0`**, xóa nhánh
 
 ---

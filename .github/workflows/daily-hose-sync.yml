@@ -1,0 +1,38 @@
+name: Daily HOSE Market Sync (Free Cron)
+
+on:
+  schedule:
+    # 08:30 UTC = 15:30 Asia/Ho_Chi_Minh (Mon-Fri right after HOSE ATC close)
+    - cron: "30 8 * * 1-5"
+  workflow_dispatch:
+
+concurrency:
+  group: daily-hose-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-vn30:
+    name: Sync VN30 OHLCV, Sector RRG & VN News
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --locked --no-dev
+
+      - name: Run incremental daily HOSE sync into Neon Postgres
+        env:
+          APP_ENV: production
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+        run: uv run python scripts/seed_production.py --mode daily --skip-qdrant

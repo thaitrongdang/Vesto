@@ -1,5 +1,6 @@
-# Render Blueprint — Zero-Cost Production Infrastructure for Vesto Backend
+# Render Blueprint — 100% Zero-Cost ($0/mo) Production Backend for Vesto
 # Region: singapore (lowest latency to Vietnam HOSE / HNX users)
+# Note: Daily 15:30 Mon-Fri VN HOSE sync runs free via .github/workflows/daily-hose-sync.yml
 
 services:
   - type: web
@@ -58,28 +59,4 @@ services:
       - key: LANGFUSE_HOST
         value: https://us.cloud.langfuse.com
       - key: CORS_ORIGINS
-        sync: false
-      - key: API_ACCESS_KEY
-        sync: false
-
-  # Scheduled daily sync at 15:30 Mon-Fri Asia/Ho_Chi_Minh (08:30 UTC) right after HOSE ATC close
-  - type: cron
-    name: vesto-daily-hose-sync
-    runtime: docker
-    dockerfilePath: ./docker/Dockerfile.api
-    dockerContext: .
-    region: singapore
-    plan: free
-    schedule: "30 8 * * 1-5"
-    dockerCommand: python scripts/seed_production.py --mode daily
-    envVars:
-      - key: APP_ENV
-        value: production
-      - key: POSTGRES_URL
-        sync: false
-      - key: QDRANT_URL
-        sync: false
-      - key: QDRANT_API_KEY
-        sync: false
-      - key: OPENAI_API_KEY
-        sync: false
+        value: https://vesto-green.vercel.app,https://vesto-thaitrongdangs-projects.vercel.app

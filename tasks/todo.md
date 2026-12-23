@@ -605,7 +605,7 @@
 
 ### Checkpoint 8 — Merge PR #8 (`eval/vn-finbench-50-and-ta-backtest`)
 - [x] Có bảng số liệu thật từ cả `VN-FinBench-50` Ablation lẫn 3Y VN30 TA Backtest
-- [ ] CI xanh, Merge PR #8 vào `main`, tạo milestone tag **`v0.6.0`**, xóa nhánh
+- [x] CI xanh, Merge PR #8 vào `main`, tạo milestone tag **`v0.6.0`**, xóa nhánh
 
 ---
 
@@ -618,11 +618,11 @@
 **Description:** Dựng frontend Next.js 14 (App Router, TypeScript strict, TailwindCSS), viết typed API & SSE client (`frontend/lib/api.ts`), thanh Header trạng thái Auto-Sync DB + chọn mã CP, và **Tab 1** hiển thị biểu đồ tương tác **Radar Sức mạnh Ngành RRG (4 góc phần tư + đuôi 5 tuần)** kết nối trực tiếp bảng lọc cổ phiếu VN30.
 
 **Acceptance criteria:**
-- [ ] `npm run lint`, `npx tsc --noEmit`, `npm run build` pass 0 lỗi.
-- [ ] Bấm vào 1 nhóm ngành trên RRG lọc tức thì bảng cổ phiếu và bấm "Phân tích →" chuyển mượt sang Tab 2.
+- [x] `npm run lint`, `npx tsc --noEmit`, `npm run build` pass 0 lỗi.
+- [x] Bấm vào 1 nhóm ngành trên RRG lọc tức thì bảng cổ phiếu và bấm "Phân tích →" chuyển mượt sang Tab 2.
 
 **Verification:**
-- [ ] Build & Type check: `cd frontend && npm run lint && npx tsc --noEmit && npm run build`
+- [x] Build & Type check: `cd frontend && npm run lint && npx tsc --noEmit && npm run build`
 
 **Dependencies:** Task 26  
 **Files likely touched:** `frontend/package.json`, `frontend/lib/api.ts`, `frontend/app/layout.tsx`, `frontend/components/SectorRRGTab.tsx`, `frontend/app/page.tsx`  
@@ -635,12 +635,12 @@
 **Description:** Xây dựng màn hình trung tâm của Vesto gồm: (1) Live SSE Agent Execution Visualizer (4 workers song song + trạng thái Critic retry), (2) Biểu đồ **`TradingView Lightweight Charts v5`** Multi-Pane (Nến Nhật + Mây Ichimoku + VSA Markers + Đường Entry/SL/Target ATR + Volume/RSI, đổi khung `1D`/`1W`), (3) Split View Báo cáo Memo có nút trích dẫn `[1]`–`[4]` highlight tức thì trang BCTC gốc bên phải, (4) **Khung Chat Copilot** đa lượt gắn `thread_id` + nút Upload PDF bổ sung.
 
 **Acceptance criteria:**
-- [ ] Biểu đồ Lightweight Charts v5 vẽ mượt trên cả desktop & mobile, bật/tắt được các lớp Ichimoku/VSA/ATR không gây memory leak khi unmount.
-- [ ] Bấm vào bất kỳ thẻ citation `[CITE]` trong cả Memo lẫn Chat đều gọi đúng API chunk và highlight vùng trích dẫn bên khung phải.
+- [x] Biểu đồ Lightweight Charts v5 vẽ mượt trên cả desktop & mobile, bật/tắt được các lớp Ichimoku/VSA/ATR không gây memory leak khi unmount.
+- [x] Bấm vào bất kỳ thẻ citation `[CITE]` trong cả Memo lẫn Chat đều gọi đúng API chunk và highlight vùng trích dẫn bên khung phải.
 
 **Verification:**
-- [ ] Build & Type check: `cd frontend && npm run lint && npx tsc --noEmit && npm run build`
-- [ ] Manual check: Verify thực tế luồng Live SSE + Click-to-Verify + Chat 2 lượt trên browser
+- [x] Build & Type check: `cd frontend && npm run lint && npx tsc --noEmit && npm run build`
+- [x] Manual check: Verify thực tế luồng Live SSE + Click-to-Verify + Chat 2 lượt trên browser
 
 **Dependencies:** Task 27, Task 31  
 **Files likely touched:** `frontend/components/IchimokuChart.tsx`, `frontend/components/LiveAgentGraph.tsx`, `frontend/components/MemoAndChatPane.tsx`, `frontend/components/FilingViewerPane.tsx`, `frontend/components/WorkstationTab.tsx`  
@@ -653,20 +653,20 @@
 **Description:** Hoàn thiện 2 tab còn lại: **Tab 3** hiển thị Forensic YoY BCTC Diff (FY2024 vs FY2025) + Bảng so sánh đối thủ cùng ngành + nhật ký kiểm toán 2-Stage Critic; **Tab 4** hiển thị biểu đồ **VN-FinBench-50 Ablation (4 cấp)** và kết quả **TA Walk-Forward Backtest VN30** tải trực tiếp từ `/api/v1/benchmarks/report`.
 
 **Acceptance criteria:**
-- [ ] Cả 4 tab responsive mượt trên mobile (`375px`) lẫn desktop (`1440px`), có trạng thái loading skeleton & error boundary lịch sự.
-- [ ] Hiển thị rõ Disclaimer tài chính trên các màn hình có kịch bản TA.
+- [x] Cả 4 tab responsive mượt trên mobile (`375px`) lẫn desktop (`1440px`), có trạng thái loading skeleton & error boundary lịch sự.
+- [x] Hiển thị rõ Disclaimer tài chính trên các màn hình có kịch bản TA.
 
 **Verification:**
-- [ ] Build & Type check: `cd frontend && npm run lint && npx tsc --noEmit && npm run build`
-- [ ] Manual check: Duyệt kiểm tra trực quan toàn bộ 4 tab trên trình duyệt thật
+- [x] Build & Type check: `cd frontend && npm run lint && npx tsc --noEmit && npm run build`
+- [x] Manual check: Duyệt kiểm tra trực quan toàn bộ 4 tab trên trình duyệt thật
 
 **Dependencies:** Task 30, Task 32  
 **Files likely touched:** `frontend/components/ForensicTab.tsx`, `frontend/components/BenchmarkTab.tsx`, `frontend/app/page.tsx`  
 **Estimated scope:** Small (3 files)
 
 ### Checkpoint 9 — Merge PR #9 (`feat/nextjs-workstation-and-charts-v5`)
-- [ ] Full-stack Frontend ↔ Backend chạy end-to-end mượt mà trên local
-- [ ] Review UI/Accessibility & Performance, CI xanh cả Python lẫn Next.js
+- [x] Full-stack Frontend ↔ Backend chạy end-to-end mượt mà trên local
+- [x] Review UI/Accessibility & Performance, CI xanh cả Python lẫn Next.js
 - [ ] Merge PR #9 vào `main`, tạo milestone tag **`v0.9.0`**, xóa nhánh
 
 ---

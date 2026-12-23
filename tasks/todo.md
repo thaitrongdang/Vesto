@@ -344,8 +344,8 @@
 **Estimated scope:** Small (3 files)
 
 ### Checkpoint 4 — Merge PR #4 (`feat/vietnamese-pdf-parser-and-hybrid-rag`)
-- [ ] Toàn bộ pipeline PDF → Contextual → Qdrant RRF → Cohere Rerank 3.5 chạy mượt và bảo toàn `bbox` Click-to-Verify
-- [ ] Merge PR #4 vào `main`, tạo milestone tag **`v0.3.0`**, xóa nhánh
+- [x] Toàn bộ pipeline PDF → Contextual → Qdrant RRF → Cohere Rerank 3.5 chạy mượt và bảo toàn `bbox` Click-to-Verify
+- [x] Merge PR #4 vào `main`, tạo milestone tag **`v0.3.0`**, xóa nhánh
 
 ---
 
@@ -357,11 +357,11 @@
 **Description:** Ghép cặp ngữ nghĩa các đoạn thuyết minh & báo cáo ban lãnh đạo giữa 2 năm tài chính (`base_year` vs `compare_year`) bằng Cosine Similarity, phân loại `NEW_RISK_ADDED` (đoạn mới hoàn toàn) và `TONE_SHIFT` (thay đổi sắc thái đáng kể), dùng 1 call LLM structured output tóm tắt hàm ý đầu tư và lưu cache vào bảng `filing_diffs`.
 
 **Acceptance criteria:**
-- [ ] Trả về cấu trúc diff có cả trích đoạn cũ (`old_text`), trích đoạn mới (`new_text`), nhãn phân loại, và `investment_implication`.
-- [ ] Kết quả được cache trong bảng `filing_diffs` (không gọi lại LLM cho cùng cặp năm).
+- [x] Trả về cấu trúc diff có cả trích đoạn cũ (`old_text`), trích đoạn mới (`new_text`), nhãn phân loại, và `investment_implication`.
+- [x] Kết quả được cache trong bảng `filing_diffs` (không gọi lại LLM cho cùng cặp năm).
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/unit/test_yoy_diff.py`
+- [x] Tests pass: `uv run pytest tests/unit/test_yoy_diff.py`
 
 **Dependencies:** Task 17  
 **Files likely touched:** `src/forensic/__init__.py`, `src/forensic/schemas.py`, `src/forensic/yoy_diff.py`, `tests/unit/test_yoy_diff.py`  
@@ -374,11 +374,11 @@
 **Description:** So sánh song song 2–3 doanh nghiệp cùng ngành ICB (vd `FPT vs CMG`, `HPG vs HSG`, `MWG vs FRT`) trên toàn bộ chỉ số VAS xác định từ `financial_snapshots`, kèm nhận định chênh lệch cơ cấu định lượng.
 
 **Acceptance criteria:**
-- [ ] Chặn và cảnh báo hợp lý nếu người dùng cố so sánh chéo mã Phi tài chính với Ngân hàng.
-- [ ] 100% giá trị số liệu lấy từ `financial_snapshots` (zero LLM math).
+- [x] Chặn và cảnh báo hợp lý nếu người dùng cố so sánh chéo mã Phi tài chính với Ngân hàng.
+- [x] 100% giá trị số liệu lấy từ `financial_snapshots` (zero LLM math).
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/unit/test_peer_compare.py`
+- [x] Tests pass: `uv run pytest tests/unit/test_peer_compare.py`
 
 **Dependencies:** Task 7  
 **Files likely touched:** `src/forensic/peer_compare.py`, `tests/unit/test_peer_compare.py`  

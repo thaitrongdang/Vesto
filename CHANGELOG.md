@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **PR #5 (`feat/forensic-yoy-diff-and-peer-compare`) — Phase 3B Forensic YoY BCTC Diff & Quantitative ICB Peer Comparator:**
+  - Built `ForensicYoYDiffEngine` aligning consecutive audited BCTC footnotes via cosine similarity (dense embeddings or offline Vietnamese BM25 sparse fallback), classifying `NEW_RISK_ADDED`, `TONE_SHIFT`, and `RISK_REMOVED`, generating Vietnamese audit implications in a single batched structured LLM call (`OpenAIDiffSummarizer` / `GeminiDiffSummarizer` + deterministic fallback), and caching results idempotently in PostgreSQL `filing_diffs`.
+  - Built deterministic `build_peer_comparison_matrix` and async `compare_peers_from_db` comparing 2–5 ICB peers strictly from persisted `financial_snapshots` (15 VAS ratios/growth metrics, direction-aware leaders/laggards, medians, spreads, red-flag tallies, Vietnamese highlights) with VAS compliance guards blocking mixed Bank vs Non-Financial comparisons.
+
+## [0.3.0] - 2026-12-23
+
+### Added
 - **PR #4 (`feat/vietnamese-pdf-parser-and-hybrid-rag`) — Phase 3 Dual-Mode Vietnamese BCTC PDF Parser & Contextual Hybrid RAG:**
   - Built zero-bloat `DualModeVietnamesePDFParser` (`pdfplumber` + `pymupdf`) keeping financial tables intact as Markdown chunks with exact Click-to-Verify `bbox` coordinates, filtering table regions out of narrative text, and routing low-text scanned red-stamp pages to `GeminiVisionOCRBackend`.
   - Added Anthropic-style `VietnameseContextualEnricher` (`OpenAIContextLLM` / `GeminiContextLLM` with `asyncio.Semaphore` concurrency control and deterministic metadata fallback).

@@ -18,6 +18,7 @@ from src.quant_ta.schemas import (
     WeinsteinStage,
 )
 from src.quant_ta.sector_rrg import compute_sector_rrg
+from src.quant_ta.vsa_detector import detect_vsa_signals
 
 __all__ = [
     "ConfluenceRating",
@@ -36,4 +37,5 @@ __all__ = [
     "analyze_weekly_cycle",
     "compute_ichimoku",
     "compute_sector_rrg",
+    "detect_vsa_signals",
 ]

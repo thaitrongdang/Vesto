@@ -1,5 +1,6 @@
 """Deterministic Polars technical analysis, sector RRG, Weinstein cycle, Ichimoku, and VSA engine."""
 
+from src.quant_ta.cycle_engine import analyze_weekly_cycle
 from src.quant_ta.schemas import (
     ConfluenceRating,
     CycleAnalysisResult,
@@ -31,5 +32,6 @@ __all__ = [
     "VSASignal",
     "VSASignalType",
     "WeinsteinStage",
+    "analyze_weekly_cycle",
     "compute_sector_rrg",
 ]

@@ -58,5 +58,10 @@ class DatabaseManager:
 
 
 def create_redis_client(redis_url: str) -> Redis:
-    """Build an async Redis client configured with UTF-8 string decoding."""
-    return Redis.from_url(redis_url, decode_responses=True)
+    """Build an async Redis client with fail-fast timeouts and UTF-8 string decoding."""
+    return Redis.from_url(
+        redis_url,
+        decode_responses=True,
+        socket_connect_timeout=2.0,
+        socket_timeout=2.0,
+    )

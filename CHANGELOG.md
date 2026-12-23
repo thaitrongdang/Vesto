@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **PR #7 (`feat/fastapi-sse-gateway-and-langfuse`) — Phase 5 FastAPI SSE Streaming Gateway, Click-to-Verify API & Langfuse Observability:**
+  - Implemented `VestoTracer` (`langfuse 5.3`) with `CallbackHandler`, 3 custom scores (`critic_first_pass`, `stage1_caught_math_error`, `ragas_faithfulness`), recursive secret-redacting telemetry mask, and clean offline no-op fallback.
+  - Built FastAPI app factory with pure ASGI `SecurityAndBodyLimitMiddleware` (pre-parser 26 MiB body cap, strict regex `X-Request-ID`, CSP/HSTS/`no-store`/OWASP headers, production Swagger disable), strict CORS allowlist, optional constant-time Bearer/`X-API-Key` auth, Redis per-IP rate limiting (`429`), and `/health` probing Postgres/Qdrant/Redis + latest sync timestamps.
+  - Added REST endpoints with Redis `HIT`/`MISS` caching and SQL pagination: `GET /api/v1/sectors/rrg`, `GET /api/v1/screener`, `GET /api/v1/chart/{ticker}?tf=1D|1W` (TradingView Lightweight Charts v5 format via `asyncio.to_thread`), `GET /api/v1/forensic/{ticker}/diff`, and `GET /api/v1/forensic/peers`.
+  - Added SSE streaming endpoints (`POST /api/v1/analyze/stream`, `POST /api/v1/chat/stream`) with `recursion_limit=12`, 120s timeout, full 128-bit `thread_id`, and `analysis_jobs` persistence; Click-to-Verify chunk API (`GET /api/v1/filings/{ticker}/{year}/chunk/{chunk_id}`) scoped against cross-ticker IDOR; and hardened BYOD PDF upload (`POST /api/v1/ingest/document`) validating `%PDF-`, `%%EOF`, PyMuPDF readability, non-encryption, <=150 pages, <=25 MiB, isolated `byod_` chunk namespace, and bounded background semaphore.
+  - Security-hardened all Gemini HTTP clients to send `x-goog-api-key` header instead of URL query parameters and escaped XML tag delimiters in `sanitize_user_query`.
+
+## [0.4.0] - 2026-12-23
+
+### Added
 - **PR #6 (`feat/langgraph-multi-agent-and-2stage-critic`) — Phase 4 LangGraph Multi-Agent Orchestrator & 2-Stage Critic Guardrail:**
   - Defined `AgentState` (`operator.add` reducers for `messages` & `execution_logs`), `GraphNode` protocol, full Pydantic v2 structured output contracts (`RouterDecision`, `NewsBatchSentiment`, `SynthesisPayload`, `CriticIssue`, `CriticEvaluation`), and `TieredLLMFactory` (OpenAI + Google Gemini Tier 1/Tier 2 routing + `RetryPolicy`).
   - Built Hybrid Router/Planner (`FULL_REPORT` parallel 4-worker fan-out + `COPILOT_CHAT` ticker switching and minimal-worker subset routing) and 4 fault-isolated parallel workers (`quant_fa`, `hybrid_rag`, `news` batching 15 VN headlines in 1 LLM call, `quant_ta`).

@@ -482,7 +482,7 @@
 
 ### Checkpoint 6 — Merge PR #6 (`feat/langgraph-multi-agent-and-2stage-critic`)
 - [x] Review kỹ với subagent `code-reviewer` cho toàn bộ logic `verifier.py` & `graph.py`
-- [ ] CI xanh 100%, Merge PR #6 vào `main`, tạo milestone tag **`v0.4.0`**, xóa nhánh
+- [x] CI xanh 100%, Merge PR #6 vào `main`, tạo milestone tag **`v0.4.0`**, xóa nhánh
 
 ---
 
@@ -495,11 +495,11 @@
 **Description:** Khởi tạo `src/api/main.py` (CORS cấu hình chặt cho Vercel/localhost, lifespan khởi tạo DB pool, Qdrant, Redis, `AsyncPostgresSaver`, `APScheduler`), `src/api/dependencies.py`, `GET /health` (báo trạng thái sống còn 3 DB + timestamp lần sync Cron gần nhất) và `src/core/tracing.py` (Langfuse `CallbackHandler` + ghi 3 custom scores).
 
 **Acceptance criteria:**
-- [ ] `GET /health` trả về trạng thái chi tiết của Postgres, Qdrant, Redis và `last_ohlcv_sync_at`.
-- [ ] Langfuse tracer an toàn khi chạy local không có key (no-op fallback sạch sẽ).
+- [x] `GET /health` trả về trạng thái chi tiết của Postgres, Qdrant, Redis và `last_ohlcv_sync_at`.
+- [x] Langfuse tracer an toàn khi chạy local không có key (no-op fallback sạch sẽ).
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/unit/test_health_and_tracing.py`
+- [x] Tests pass: `uv run pytest tests/unit/test_health_and_tracing.py`
 
 **Dependencies:** Task 24  
 **Files likely touched:** `src/core/tracing.py`, `src/api/__init__.py`, `src/api/main.py`, `src/api/dependencies.py`, `src/api/routes/health.py`, `tests/unit/test_health_and_tracing.py`  
@@ -512,11 +512,11 @@
 **Description:** Triển khai bộ REST endpoints đọc nhanh (có cache Redis): `GET /api/v1/sectors/rrg`, `GET /api/v1/screener`, `GET /api/v1/chart/{ticker}?tf=1D|1W` (format chuẩn TradingView Lightweight Charts v5), `GET /api/v1/forensic/{ticker}/diff`, và `GET /api/v1/forensic/peers`.
 
 **Acceptance criteria:**
-- [ ] Response models được định nghĩa tường minh bằng Pydantic v2, tự sinh OpenAPI docs (`/docs`) chuẩn xác.
-- [ ] Cache Redis hoạt động (hit/miss rõ ràng) giúp thời gian phản hồi chart & RRG < 100ms.
+- [x] Response models được định nghĩa tường minh bằng Pydantic v2, tự sinh OpenAPI docs (`/docs`) chuẩn xác.
+- [x] Cache Redis hoạt động (hit/miss rõ ràng) giúp thời gian phản hồi chart & RRG < 100ms.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/integration/test_market_routes.py`
+- [x] Tests pass: `uv run pytest tests/integration/test_market_routes.py`
 
 **Dependencies:** Task 13, Task 18, Task 19, Task 25  
 **Files likely touched:** `src/api/schemas.py`, `src/api/routes/sectors.py`, `src/api/routes/chart.py`, `src/api/routes/forensic.py`, `tests/integration/test_market_routes.py`  
@@ -529,21 +529,21 @@
 **Description:** Triển khai `POST /api/v1/analyze/stream` & `POST /api/v1/chat/stream` sử dụng `sse-starlette` phát sự kiện theo từng node LangGraph (`job_started`, `node_update`, `critic_audit`, `final_report`), endpoint `GET /api/v1/filings/{ticker}/{year}/chunk/{chunk_id}` cho Click-to-Verify, và `POST /api/v1/ingest/document` (validate file PDF <= 25MB, magic bytes `%PDF-`, xử lý background an toàn).
 
 **Acceptance criteria:**
-- [ ] Integration test xác nhận SSE stream phát đầy đủ chuỗi event hợp lệ JSON và đóng stream sạch sẽ.
-- [ ] Upload PDF chặn mọi file giả mạo không phải PDF hoặc vượt dung lượng cho phép (`400`/`413`).
-- [ ] Lưu đầy đủ metadata phiên phân tích (`latency_ms`, `cost_usd`, `critic_passed`, `stage1_errors_caught`) vào bảng `analysis_jobs`.
+- [x] Integration test xác nhận SSE stream phát đầy đủ chuỗi event hợp lệ JSON và đóng stream sạch sẽ.
+- [x] Upload PDF chặn mọi file giả mạo không phải PDF hoặc vượt dung lượng cho phép (`400`/`413`).
+- [x] Lưu đầy đủ metadata phiên phân tích (`latency_ms`, `cost_usd`, `critic_passed`, `stage1_errors_caught`) vào bảng `analysis_jobs`.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/integration/test_sse_and_documents.py`
-- [ ] Security check: Review input validation & upload handling với `security-auditor`
+- [x] Tests pass: `uv run pytest tests/integration/test_sse_and_documents.py`
+- [x] Security check: Review input validation & upload handling với `security-auditor`
 
 **Dependencies:** Task 25, Task 26  
 **Files likely touched:** `src/api/routes/analysis.py`, `src/api/routes/documents.py`, `tests/integration/test_sse_and_documents.py`  
 **Estimated scope:** Small (3 files)
 
 ### Checkpoint 7 — Merge PR #7 (`feat/fastapi-sse-gateway-and-langfuse`)
-- [ ] Toàn bộ Backend API chạy end-to-end với Swagger UI sạch, SSE stream mượt, trace hiện trên Langfuse
-- [ ] Chạy `security-auditor` review file upload + CORS + error handling
+- [x] Toàn bộ Backend API chạy end-to-end với Swagger UI sạch, SSE stream mượt, trace hiện trên Langfuse
+- [x] Chạy `security-auditor` review file upload + CORS + error handling
 - [ ] Merge PR #7 vào `main`, tạo milestone tag **`v0.5.0`**, xóa nhánh
 
 ---

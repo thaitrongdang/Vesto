@@ -120,6 +120,7 @@ export default function HomePage() {
 
           {activeTab === "workstation" && (
             <WorkstationTab
+              key={selectedTicker}
               ticker={selectedTicker}
               isLiveBackend={isLiveBackend}
               onLatestCriticAudit={setLatestCriticAudit}

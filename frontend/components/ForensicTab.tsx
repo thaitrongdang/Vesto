@@ -74,28 +74,26 @@ export function ForensicTab({
   latestCriticAudit,
 }: ForensicTabProps) {
   const [yoyReport, setYoyReport] = useState<YoYDiffReport | null>(null);
-  const [isYoyLoading, setIsYoyLoading] = useState(true);
   const [diffFilter, setDiffFilter] = useState<DiffChangeType | "ALL">("ALL");
 
   const [peerTickers, setPeerTickers] = useState<string[]>(() =>
     ticker === "HPG" ? ["HPG", "HSG"] : ["FPT", "CMG"]
   );
-  const [peerReport, setPeerReport] = useState<PeerComparisonReport | null>(
-    null
-  );
-  const [isPeerLoading, setIsPeerLoading] = useState(true);
+  const [peerState, setPeerState] = useState<{
+    key: string;
+    report: PeerComparisonReport;
+  } | null>(null);
+
+  const peerKey = peerTickers.join(",");
 
   useEffect(() => {
     let active = true;
-    setIsYoyLoading(true);
     async function loadDiff() {
       try {
         const res = await fetchForensicYoYDiff(ticker, 2024, 2025);
         if (active) setYoyReport(res);
       } catch {
         if (active) setYoyReport(buildFallbackYoYDiff(ticker));
-      } finally {
-        if (active) setIsYoyLoading(false);
       }
     }
     void loadDiff();
@@ -106,22 +104,27 @@ export function ForensicTab({
 
   useEffect(() => {
     let active = true;
-    setIsPeerLoading(true);
     async function loadPeers() {
       try {
         const res = await fetchPeerComparison(peerTickers, 2025, "FY");
-        if (active) setPeerReport(res);
+        if (active) setPeerState({ key: peerKey, report: res });
       } catch {
-        if (active) setPeerReport(buildFallbackPeerComparison(peerTickers));
-      } finally {
-        if (active) setIsPeerLoading(false);
+        if (active)
+          setPeerState({
+            key: peerKey,
+            report: buildFallbackPeerComparison(peerTickers),
+          });
       }
     }
     void loadPeers();
     return () => {
       active = false;
     };
-  }, [peerTickers]);
+  }, [peerKey, peerTickers]);
+
+  const isYoyLoading = yoyReport === null || yoyReport.ticker !== ticker;
+  const isPeerLoading = peerState === null || peerState.key !== peerKey;
+  const peerReport = peerState?.report ?? null;
 
   const filteredDiffs = (yoyReport?.items ?? []).filter((item) =>
     diffFilter === "ALL" ? true : item.change_type === diffFilter

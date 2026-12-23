@@ -13,10 +13,13 @@ dependencies = [
     "greenlet>=3.1.1",
     "httpx>=0.27.2",
     "numpy>=2.1.0",
+    "pdfplumber>=0.11.4",
     "polars>=1.18.0",
     "pydantic>=2.9.2",
     "pydantic-settings>=2.6.1",
+    "pymupdf>=1.25.0",
     "python-dotenv>=1.0.1",
+    "qdrant-client>=1.12.1",
     "redis>=5.2.0",
     "scipy>=1.14.0",
     "sqlalchemy[asyncio]>=2.0.36",
@@ -72,8 +75,13 @@ module = ["tests.*"]
 disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
-module = ["feedparser.*", "apscheduler.*", "scipy.*"]
+module = ["feedparser.*", "apscheduler.*", "scipy.*", "pdfplumber.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["pymupdf", "pymupdf.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

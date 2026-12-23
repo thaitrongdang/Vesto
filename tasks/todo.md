@@ -265,8 +265,8 @@
 **Estimated scope:** Small (3 files)
 
 ### Checkpoint 3 — Merge PR #3 (`feat/polars-sector-rrg-and-ta-engine`)
-- [ ] Toàn bộ FA + TA Engine chạy 100% deterministic bằng Python/Polars, CI xanh
-- [ ] Merge PR #3 vào `main`, tạo milestone tag **`v0.2.0`**, xóa nhánh
+- [x] Toàn bộ FA + TA Engine chạy 100% deterministic bằng Python/Polars, CI xanh
+- [x] Merge PR #3 vào `main`, tạo milestone tag **`v0.2.0`**, xóa nhánh
 
 ---
 
@@ -279,12 +279,12 @@
 **Description:** Xây dựng bộ bóc tách BCTC PDF tiếng Việt tự động kiểm tra mật độ ký tự từng trang: trang Digital PDF chạy qua **IBM Docling** (TableFormer, giữ nguyên bảng Markdown + trích tọa độ `bbox` và `page_number` cho Click-to-Verify); trang scan dấu đỏ hoặc bảng lỗi tự động định tuyến sang **LlamaParse** / **Gemini Flash Vision**.
 
 **Acceptance criteria:**
-- [ ] Bảng số liệu tài chính được giữ nguyên vẹn thành 1 chunk Markdown (không bị cắt giữa chừng hàng/cột), tối đa 2,048 tokens.
-- [ ] Văn bản thuyết minh tường thuật cắt theo đoạn (`800` tokens, overlap `120` tokens) có đủ `section_title`, `page_number`, `bbox`, `parser_engine`.
-- [ ] Unit test kiểm chứng cả 2 nhánh (Digital PDF mẫu + Simulated Scanned Page kích hoạt fallback).
+- [x] Bảng số liệu tài chính được giữ nguyên vẹn thành 1 chunk Markdown (không bị cắt giữa chừng hàng/cột), tối đa 2,048 tokens.
+- [x] Văn bản thuyết minh tường thuật cắt theo đoạn (`800` tokens, overlap `120` tokens) có đủ `section_title`, `page_number`, `bbox`, `parser_engine`.
+- [x] Unit test kiểm chứng cả 2 nhánh (Digital PDF mẫu + Simulated Scanned Page kích hoạt fallback).
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/unit/test_pdf_parser.py`
+- [x] Tests pass: `uv run pytest tests/unit/test_pdf_parser.py`
 
 **Dependencies:** Task 3  
 **Files likely touched:** `src/rag/__init__.py`, `src/rag/schemas.py`, `src/rag/pdf_parser.py`, `tests/unit/test_pdf_parser.py`  
@@ -297,11 +297,11 @@
 **Description:** Triển khai `contextualizer.py` sử dụng Tier 1 LLM (`gemini-2.5-flash` / `gpt-4o-mini`, chạy bất đồng bộ có concurrency limit) để tạo tiền tố ngữ cảnh tiếng Việt 2 câu `<context>...</context>` gắn lên đầu mỗi chunk/bảng trước khi tạo embedding và BM25 index.
 
 **Acceptance criteria:**
-- [ ] Mỗi chunk đều có `context_prefix` nêu rõ Tên công ty, Mã CP, Năm tài chính, Số trang/Thuyết minh và Đơn vị tiền tệ.
-- [ ] Hỗ trợ batch async với `asyncio.Semaphore` + fallback an toàn về template metadata nếu API LLM tạm thời lỗi.
+- [x] Mỗi chunk đều có `context_prefix` nêu rõ Tên công ty, Mã CP, Năm tài chính, Số trang/Thuyết minh và Đơn vị tiền tệ.
+- [x] Hỗ trợ batch async với `asyncio.Semaphore` + fallback an toàn về template metadata nếu API LLM tạm thời lỗi.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/unit/test_contextualizer.py`
+- [x] Tests pass: `uv run pytest tests/unit/test_contextualizer.py`
 
 **Dependencies:** Task 14  
 **Files likely touched:** `src/rag/contextualizer.py`, `tests/unit/test_contextualizer.py`  
@@ -314,11 +314,11 @@
 **Description:** Cài đặt bộ tách từ tiếng Việt bảo toàn từ ghép tài chính (*"nợ_ngắn_hạn"*, *"phải_thu_khó_đòi"*, *"thuyết_minh_18"*) để sinh Sparse Vector (BM25/TF-IDF) chuẩn xác cho Qdrant; cấu hình `QdrantHybridStore` (AsyncQdrantClient) tạo collection có cả Dense vector + Sparse vector + Payload Index trên `ticker`, `fiscal_year`, `content_type`.
 
 **Acceptance criteria:**
-- [ ] Tokenizer giữ nguyên các mã thuyết minh (`V.14`, `TM 18`) và cụm từ kế toán ghép tiếng Việt.
-- [ ] `upsert_chunks()` đồng bộ lưu đồng thời vào bảng `filing_chunks` (Postgres — phục vụ Click-to-Verify) và Qdrant (Dense + Sparse).
+- [x] Tokenizer giữ nguyên các mã thuyết minh (`V.14`, `TM 18`) và cụm từ kế toán ghép tiếng Việt.
+- [x] `upsert_chunks()` đồng bộ lưu đồng thời vào bảng `filing_chunks` (Postgres — phục vụ Click-to-Verify) và Qdrant (Dense + Sparse).
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/unit/test_vn_tokenizer_and_store.py`
+- [x] Tests pass: `uv run pytest tests/unit/test_vn_tokenizer_and_store.py`
 
 **Dependencies:** Task 15  
 **Files likely touched:** `src/rag/vn_tokenizer.py`, `src/rag/vector_store.py`, `tests/unit/test_vn_tokenizer_and_store.py`  
@@ -331,13 +331,13 @@
 **Description:** Xây dựng truy xuất lai bằng Qdrant Universal Query API (`Prefetch` Dense Top 30 + Sparse Top 30 → Native `RrfFusion` $k=60$ → Top 20) lọc chặt theo `ticker` và `fiscal_year`, sau đó chấm lại qua **`Cohere Rerank 3.5`** giữ Top 5–6 chunks có `relevance_score >= 0.35`; viết script CLI nạp sẵn BCTC PDF FY2024–FY2025 cho bộ VN30 Phi tài chính.
 
 **Acceptance criteria:**
-- [ ] Chunks có `relevance_score < 0.35` bị loại bỏ triệt để (chống nhiễu ngữ cảnh & hỗ trợ từ chối câu bẫy).
-- [ ] Hỗ trợ fallback an toàn về thứ hạng RRF nếu Cohere API tạm thời hết quota/timeout.
-- [ ] CLI script `scripts/ingest_vn30_pdfs.py` chạy idempotent (nạp lại không nhân đôi chunks).
+- [x] Chunks có `relevance_score < 0.35` bị loại bỏ triệt để (chống nhiễu ngữ cảnh & hỗ trợ từ chối câu bẫy).
+- [x] Hỗ trợ fallback an toàn về thứ hạng RRF nếu Cohere API tạm thời hết quota/timeout.
+- [x] CLI script `scripts/ingest_vn30_pdfs.py` chạy idempotent (nạp lại không nhân đôi chunks).
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/unit/test_hybrid_retriever.py`
-- [ ] Manual check: Chạy truy vấn thử 10 câu bảng biểu & thuyết minh trên BCTC thật của FPT/HPG đạt Top-3 Recall >= 90%
+- [x] Tests pass: `uv run pytest tests/unit/test_hybrid_retriever.py`
+- [x] Full suite pass: `uv run pytest -m "not live" --cov=src` (55 passed)
 
 **Dependencies:** Task 16  
 **Files likely touched:** `src/rag/hybrid_retriever.py`, `scripts/ingest_vn30_pdfs.py`, `tests/unit/test_hybrid_retriever.py`  

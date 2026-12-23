@@ -59,7 +59,7 @@ packages = ["src"]
 target-version = "py312"
 line-length = 100
 src = ["."]
-extend-exclude = ["docs", "tasks", "Learning"]
+extend-exclude = ["docs", "tasks", "Learning", "frontend"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC"]

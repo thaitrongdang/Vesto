@@ -1,0 +1,125 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import { HeaderBar } from "@/components/HeaderBar";
+import { SectorRRGTab } from "@/components/SectorRRGTab";
+import {
+  fetchHealth,
+  fetchScreener,
+  fetchSectorsRRG,
+} from "@/lib/api";
+import {
+  FALLBACK_SCREENER,
+  FALLBACK_SECTORS_RRG,
+} from "@/lib/fallbackData";
+import type {
+  ActiveTabId,
+  HealthResponse,
+  ScreenerItem,
+  SectorRRGItem,
+} from "@/lib/types";
+
+export default function HomePage() {
+  const [activeTab, setActiveTab] = useState<ActiveTabId>("rrg");
+  const [selectedTicker, setSelectedTicker] = useState<string>("FPT");
+  const [selectedSector, setSelectedSector] = useState<string | null>(null);
+
+  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [isLiveBackend, setIsLiveBackend] = useState<boolean>(false);
+
+  const [snapshotDate, setSnapshotDate] = useState<string | null>(
+    FALLBACK_SECTORS_RRG.snapshot_date
+  );
+  const [sectors, setSectors] = useState<SectorRRGItem[]>(
+    FALLBACK_SECTORS_RRG.sectors
+  );
+  const [screenerItems, setScreenerItems] = useState<ScreenerItem[]>(
+    FALLBACK_SCREENER.items
+  );
+  const [isInitialLoading, setIsInitialLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadInitialMarketData() {
+      setIsInitialLoading(true);
+      try {
+        const [healthRes, rrgRes, screenerRes] = await Promise.all([
+          fetchHealth(),
+          fetchSectorsRRG(),
+          fetchScreener({ limit: 50 }),
+        ]);
+
+        if (!active) return;
+        setHealth(healthRes);
+        setIsLiveBackend(true);
+        if (rrgRes.sectors.length > 0) {
+          setSnapshotDate(rrgRes.snapshot_date);
+          setSectors(rrgRes.sectors);
+        }
+        if (screenerRes.items.length > 0) {
+          setScreenerItems(screenerRes.items);
+        }
+      } catch {
+        if (!active) return;
+        setIsLiveBackend(false);
+      } finally {
+        if (active) setIsInitialLoading(false);
+      }
+    }
+
+    void loadInitialMarketData();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const availableTickers = useMemo(() => {
+    const set = new Set<string>(screenerItems.map((i) => i.ticker));
+    set.add(selectedTicker);
+    return Array.from(set).sort();
+  }, [screenerItems, selectedTicker]);
+
+  const handleAnalyzeTicker = (ticker: string) => {
+    setSelectedTicker(ticker);
+    setActiveTab("workstation");
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col bg-canvas text-inkPrimary">
+      <HeaderBar
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        selectedTicker={selectedTicker}
+        availableTickers={availableTickers}
+        onTickerChange={setSelectedTicker}
+        health={health}
+        isLiveBackend={isLiveBackend}
+      />
+
+      <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-4 sm:px-6">
+        {activeTab === "rrg" && (
+          <SectorRRGTab
+            snapshotDate={snapshotDate}
+            sectors={sectors}
+            screenerItems={screenerItems}
+            selectedSector={selectedSector}
+            onSelectSector={setSelectedSector}
+            onAnalyzeTicker={handleAnalyzeTicker}
+            isLoading={isInitialLoading}
+          />
+        )}
+
+        {activeTab !== "rrg" && (
+          <div className="rounded border border-borderSubtle bg-surface p-6 text-xs text-inkSecondary">
+            Đang hoàn thiện không gian phân tích cho mã{" "}
+            <span className="font-mono font-semibold text-inkPrimary">
+              {selectedTicker}
+            </span>
+            .
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

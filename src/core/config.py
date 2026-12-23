@@ -33,7 +33,7 @@ class Settings(BaseSettings):
 
     # Tiered LLM routing (OpenAI + Google Gemini)
     tier1_llm_provider: LLMProvider = Field(default="gemini")
-    tier1_llm_model: str = Field(default="gemini-2.5-flash")
+    tier1_llm_model: str = Field(default="gemini-3.5-flash-lite")
     tier2_llm_provider: LLMProvider = Field(default="openai")
     tier2_llm_model: str = Field(default="gpt-4o")
 

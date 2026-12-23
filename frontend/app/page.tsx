@@ -1,6 +1,9 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { BenchmarkTab } from "@/components/BenchmarkTab";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { ForensicTab } from "@/components/ForensicTab";
 import { HeaderBar } from "@/components/HeaderBar";
 import { SectorRRGTab } from "@/components/SectorRRGTab";
 import { WorkstationTab } from "@/components/WorkstationTab";
@@ -102,33 +105,50 @@ export default function HomePage() {
       />
 
       <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-4 sm:px-6">
-        {activeTab === "rrg" && (
-          <SectorRRGTab
-            snapshotDate={snapshotDate}
-            sectors={sectors}
-            screenerItems={screenerItems}
-            selectedSector={selectedSector}
-            onSelectSector={setSelectedSector}
-            onAnalyzeTicker={handleAnalyzeTicker}
-            isLoading={isInitialLoading}
-          />
-        )}
+        <ErrorBoundary>
+          {activeTab === "rrg" && (
+            <SectorRRGTab
+              snapshotDate={snapshotDate}
+              sectors={sectors}
+              screenerItems={screenerItems}
+              selectedSector={selectedSector}
+              onSelectSector={setSelectedSector}
+              onAnalyzeTicker={handleAnalyzeTicker}
+              isLoading={isInitialLoading}
+            />
+          )}
 
-        {activeTab === "workstation" && (
-          <WorkstationTab
-            ticker={selectedTicker}
-            isLiveBackend={isLiveBackend}
-            onLatestCriticAudit={setLatestCriticAudit}
-          />
-        )}
+          {activeTab === "workstation" && (
+            <WorkstationTab
+              ticker={selectedTicker}
+              isLiveBackend={isLiveBackend}
+              onLatestCriticAudit={setLatestCriticAudit}
+            />
+          )}
 
-        {(activeTab === "forensic" || activeTab === "benchmarks") && (
-          <div className="rounded border border-borderSubtle bg-surface p-6 text-xs text-inkSecondary">
-            {latestCriticAudit ? `Audit mới nhất: ${latestCriticAudit.job_id} — ` : ""}
-            Tab {activeTab} đang được xây dựng ở Task 33.
-          </div>
-        )}
+          {activeTab === "forensic" && (
+            <ForensicTab
+              ticker={selectedTicker}
+              latestCriticAudit={latestCriticAudit}
+            />
+          )}
+
+          {activeTab === "benchmarks" && <BenchmarkTab />}
+        </ErrorBoundary>
       </main>
+
+      <footer className="border-t border-borderSubtle bg-surface/60 px-4 py-3 text-[11px] text-inkMuted sm:px-6">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2">
+          <span>
+            Vesto v0.9.0 · Hệ thống Thẩm định Tài chính (VAS TT200) &amp; Kỹ
+            thuật Định lượng Chứng khoán Việt Nam
+          </span>
+          <span>
+            Chỉ phục vụ phân tích nghiên cứu &amp; quản trị rủi ro — không phải
+            khuyến nghị đầu tư.
+          </span>
+        </div>
+      </footer>
     </div>
   );
 }

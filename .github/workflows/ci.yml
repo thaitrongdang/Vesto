@@ -53,3 +53,33 @@ jobs:
         run: |
           uv run alembic upgrade head --sql > /dev/null
           uv run alembic downgrade 0001_initial_schema:base --sql > /dev/null
+
+  frontend-quality:
+    name: Next.js Lint, Typecheck & Production Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: ESLint check
+        run: npm run lint
+
+      - name: TypeScript strict check
+        run: npx tsc --noEmit
+
+      - name: Next.js production build
+        run: npm run build

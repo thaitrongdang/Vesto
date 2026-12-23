@@ -222,5 +222,60 @@ async def test_worker_fault_isolation_degrades_gracefully_on_provider_error() ->
     res = await workers["news"]({"ticker": "HPG", "target_year": 2025})
 
     assert res["news_sentiment"]["overall_sentiment"] == "NEUTRAL"
-    assert "error" in res["news_sentiment"]
+    assert res["news_sentiment"]["error_code"] == "RuntimeError"
+    assert "CafeF RSS unreachable" not in str(res["execution_logs"])
     assert any("news_worker" in log for log in res["execution_logs"])
+
+
+@pytest.mark.unit
+async def test_router_clears_stale_ground_truth_on_cross_ticker_switch_and_ignores_mua() -> None:
+    """Switching ticker in COPILOT_CHAT clears prior ticker's FA/RAG/News/peer state and ignores MUA."""
+    router_node = make_router_node(tier1_invoker=None)
+    state: AgentState = {
+        "mode": "COPILOT_CHAT",
+        "ticker": "FPT",
+        "peer_ticker": "CMG",
+        "target_year": 2025,
+        "user_query": "Có nên MUA HPG khi giá vượt mây Kumo không?",
+        "fa_metrics": {"ticker": "FPT", "ratios": {"roe": 0.285}},
+        "retrieved_chunks": [{"chunk_id": "FPT_2025_P034_TBL18"}],
+        "news_sentiment": {"ticker": "FPT", "overall_sentiment": "POSITIVE"},
+        "draft_markdown": "Old FPT draft",
+    }
+
+    update = await router_node(state)
+
+    assert update["ticker"] == "HPG"  # Ignored uppercase Vietnamese word 'MUA'
+    assert update["peer_ticker"] is None  # Did NOT inherit FPT's peer CMG
+    assert update["fa_metrics"] == {}
+    assert update["ta_analysis"] == {}
+    assert update["retrieved_chunks"] == []
+    assert update["news_sentiment"] == {}
+    assert update["draft_markdown"] == ""
+
+
+@pytest.mark.unit
+async def test_news_worker_preserves_headlines_on_llm_error_and_sanitizes_urls() -> None:
+    """When Tier 1 sentiment LLM errors, news_worker keeps fetched headlines and strips bad URLs."""
+
+    class _BrokenInvoker:
+        async def ainvoke_structured(
+            self, schema: type[SchemaT], *, system_prompt: str, user_prompt: str
+        ) -> SchemaT:
+            raise TimeoutError("Gemini rate limit")
+
+    async def fake_news(ticker: str, limit: int) -> list[dict[str, Any]]:
+        return [
+            {"title": "Tin 1", "source": "CafeF", "url": "https://cafef.vn/tin-1.chn"},
+            {"title": "Tin 2", "source": "Bad", "url": "javascript:alert(1)"},
+        ]
+
+    workers = make_worker_nodes(
+        WorkerDependencies(news_provider=fake_news, tier1_invoker=_BrokenInvoker())
+    )
+    res = await workers["news"]({"ticker": "FPT", "target_year": 2025})
+
+    assert res["news_sentiment"]["headline_count"] == 2
+    assert res["news_sentiment"]["overall_sentiment"] == "NEUTRAL"
+    assert res["news_sentiment"]["headlines"][0]["url"] == "https://cafef.vn/tin-1.chn"
+    assert res["news_sentiment"]["headlines"][1]["url"] == ""

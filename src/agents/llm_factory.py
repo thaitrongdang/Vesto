@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal, Protocol, TypeVar
+from typing import Any, Literal, Protocol, TypeVar
 
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -35,10 +35,11 @@ class StructuredInvoker(Protocol):
 
 
 class LangChainStructuredInvoker:
-    """Production StructuredInvoker backed by LangChain `with_structured_output()`."""
+    """Production StructuredInvoker backed by cached `model.with_structured_output()`."""
 
     def __init__(self, model: BaseChatModel) -> None:
         self._model = model
+        self._runnable_cache: dict[type[BaseModel], Any] = {}
 
     async def ainvoke_structured(
         self,
@@ -47,7 +48,10 @@ class LangChainStructuredInvoker:
         system_prompt: str,
         user_prompt: str,
     ) -> SchemaT:
-        runnable = self._model.with_structured_output(schema)
+        runnable = self._runnable_cache.get(schema)
+        if runnable is None:
+            runnable = self._model.with_structured_output(schema)
+            self._runnable_cache[schema] = runnable
         result = await runnable.ainvoke(
             [
                 SystemMessage(content=system_prompt),
@@ -77,7 +81,7 @@ class TieredLLMFactory:
         temperature: float = 0.0,
         timeout: float = 45.0,
     ) -> BaseChatModel:
-        """Instantiate an OpenAI or Google Gemini chat model for the requested tier."""
+        """Instantiate an OpenAI or Google Gemini chat model with single-layer retry control."""
         provider, model_name = self._resolve_tier(tier)
 
         if provider == "openai":
@@ -85,12 +89,13 @@ class TieredLLMFactory:
                 raise LLMConfigurationError(
                     f"OPENAI_API_KEY must be set in .env to initialize {tier} ({model_name})."
                 )
+            # SDK max_retries=0 so LangGraph RetryPolicy is the single retry orchestrator
             return ChatOpenAI(
                 model=model_name,
                 temperature=temperature,
                 api_key=self._settings.openai_api_key,
                 timeout=timeout,
-                max_retries=2,
+                max_retries=0,
             )
 
         if provider == "gemini":
@@ -103,7 +108,7 @@ class TieredLLMFactory:
                 temperature=temperature,
                 google_api_key=self._settings.gemini_api_key,
                 timeout=timeout,
-                max_retries=2,
+                max_retries=0,
             )
 
         raise LLMConfigurationError(
@@ -115,9 +120,12 @@ class TieredLLMFactory:
         tier: LLMTier = "tier1",
         *,
         temperature: float = 0.0,
+        timeout: float = 45.0,
     ) -> LangChainStructuredInvoker:
-        """Return a StructuredInvoker bound to the requested tier and temperature."""
-        return LangChainStructuredInvoker(self.get_chat_model(tier=tier, temperature=temperature))
+        """Return a StructuredInvoker bound to the requested tier, temperature, and timeout."""
+        return LangChainStructuredInvoker(
+            self.get_chat_model(tier=tier, temperature=temperature, timeout=timeout)
+        )
 
 
 def build_retry_policy(

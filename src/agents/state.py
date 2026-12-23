@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import operator
-from typing import Annotated, Any, Literal, TypedDict
+import re
+from typing import Annotated, Any, Literal, Protocol, TypedDict
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+DEFAULT_TARGET_YEAR = 2025
+_VALID_TICKER_RE = re.compile(r"^[A-Z0-9]{2,10}$")
 
 WorkerName = Literal["quant_fa", "hybrid_rag", "news", "quant_ta"]
 AnalysisMode = Literal["FULL_REPORT", "COPILOT_CHAT"]
 CriticDomain = Literal["FA_MATH", "TA_MATH", "CITATION", "SEMANTIC"]
-ClaimUnit = Literal["ratio", "percent", "billion_vnd", "million_vnd", "times"]
+ClaimUnit = Literal["ratio", "percent", "bps", "billion_vnd", "million_vnd", "times"]
 SentimentLabel = Literal["POSITIVE", "NEUTRAL", "NEGATIVE", "MIXED"]
 ActionStance = Literal["BUY_SETUP", "WATCHLIST", "WAIT_PULLBACK", "AVOID", "NEUTRAL"]
 
@@ -18,8 +22,8 @@ ActionStance = Literal["BUY_SETUP", "WATCHLIST", "WAIT_PULLBACK", "AVOID", "NEUT
 class RouterDecision(BaseModel):
     """Structured routing plan emitted by the Hybrid Router/Planner node."""
 
-    ticker: str = Field(..., min_length=1, max_length=12)
-    peer_ticker: str | None = Field(default=None, max_length=12)
+    ticker: str = Field(..., min_length=2, max_length=10)
+    peer_ticker: str | None = Field(default=None, max_length=10)
     routed_workers: list[WorkerName] = Field(..., min_length=1)
     sub_queries: list[str] = Field(default_factory=list)
     focus_areas: list[str] = Field(default_factory=list)
@@ -29,8 +33,8 @@ class RouterDecision(BaseModel):
     @classmethod
     def _normalize_ticker(cls, value: str) -> str:
         clean = value.strip().upper()
-        if not clean:
-            raise ValueError("ticker must not be empty")
+        if not _VALID_TICKER_RE.match(clean):
+            raise ValueError(f"ticker '{value}' must match ^[A-Z0-9]{{2,10}}$")
         return clean
 
     @field_validator("peer_ticker")
@@ -39,7 +43,11 @@ class RouterDecision(BaseModel):
         if value is None:
             return None
         clean = value.strip().upper()
-        return clean or None
+        if not clean:
+            return None
+        if not _VALID_TICKER_RE.match(clean):
+            raise ValueError(f"peer_ticker '{value}' must match ^[A-Z0-9]{{2,10}}$")
+        return clean
 
 
 class NewsHeadlineItem(BaseModel):
@@ -107,6 +115,25 @@ class CriticEvaluation(BaseModel):
     issues: list[CriticIssue] = Field(default_factory=list)
     audit_summary: str = Field(default="")
 
+    @model_validator(mode="after")
+    def _reconcile_passed_and_issues(self) -> CriticEvaluation:
+        """Guarantee `passed` and `issues` can never contradict each other."""
+        if self.issues and self.passed:
+            self.passed = False
+        elif not self.passed and not self.issues:
+            self.issues = [
+                CriticIssue(
+                    domain="SEMANTIC",
+                    claim_text="Bản nháp bị đánh giá chưa đạt kiểm toán ngữ nghĩa.",
+                    expected_truth="Báo cáo phải nhất quán 100% giữa FA, TA và Thuyết minh BCTC.",
+                    correction_instruction=(
+                        "Rà soát lại nhận định hợp lưu FA x TA, công bố đầy đủ mọi Cờ Đỏ VAS "
+                        "và bám sát bằng chứng thuyết minh đã trích dẫn."
+                    ),
+                )
+            ]
+        return self
+
 
 class AgentState(TypedDict, total=False):
     """Shared stateful graph payload persisted across turns by AsyncPostgresSaver."""
@@ -145,3 +172,10 @@ class AgentState(TypedDict, total=False):
     # Append-only multi-turn conversation memory & telemetry logs
     messages: Annotated[list[dict[str, str]], operator.add]
     execution_logs: Annotated[list[str], operator.add]
+
+
+class GraphNode(Protocol):
+    """Typed LangGraph async node protocol matching langgraph's `_Node[AgentState]`."""
+
+    async def __call__(self, state: AgentState) -> dict[str, Any]:
+        """Execute node logic on AgentState and return partial state updates."""

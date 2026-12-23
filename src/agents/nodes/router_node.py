@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Awaitable, Callable
 from typing import Any
 
 import structlog
 
 from src.agents.llm_factory import StructuredInvoker
+from src.agents.prompts.context import format_recent_messages, sanitize_user_query
 from src.agents.prompts.router import ROUTER_SYSTEM_PROMPT
-from src.agents.state import AgentState, RouterDecision, WorkerName
+from src.agents.state import DEFAULT_TARGET_YEAR, AgentState, GraphNode, RouterDecision, WorkerName
 
 logger = structlog.get_logger(__name__)
 
@@ -44,6 +44,9 @@ _ACRONYM_BLACKLIST: frozenset[str] = frozenset(
         "HNX",
         "YOY",
         "QOQ",
+        "YTD",
+        "TTM",
+        "BPS",
         "NIM",
         "CIR",
         "NPL",
@@ -59,16 +62,23 @@ _ACRONYM_BLACKLIST: frozenset[str] = frozenset(
         "ETF",
         "API",
         "SSE",
+        "MUA",
+        "BAN",
+        "BUY",
+        "MAX",
+        "MIN",
+        "TOP",
+        "FDI",
+        "ESG",
     }
 )
 
-_TA_KEYWORDS: tuple[str, ...] = (
+_TA_PHRASES: tuple[str, ...] = (
     "kỹ thuật",
     "biểu đồ",
     "mây kumo",
     "kumo",
     "ichimoku",
-    "vsa",
     "weinstein",
     "chu kỳ",
     "cắt lỗ",
@@ -77,8 +87,6 @@ _TA_KEYWORDS: tuple[str, ...] = (
     "entry",
     "target",
     "chốt lời",
-    "atr",
-    "rrg",
     "breakout",
     "kijun",
     "tenkan",
@@ -89,8 +97,9 @@ _TA_KEYWORDS: tuple[str, ...] = (
     "pocket pivot",
     "upthrust",
 )
+_TA_WORD_RE = re.compile(r"\b(?:atr|vsa|rrg|ta)\b", re.IGNORECASE)
 
-_RAG_KEYWORDS: tuple[str, ...] = (
+_RAG_PHRASES: tuple[str, ...] = (
     "thuyết minh",
     "bctc",
     "báo cáo tài chính",
@@ -109,7 +118,7 @@ _RAG_KEYWORDS: tuple[str, ...] = (
     "phải thu",
 )
 
-_NEWS_KEYWORDS: tuple[str, ...] = (
+_NEWS_PHRASES: tuple[str, ...] = (
     "tin tức",
     "sự kiện",
     "cổ tức",
@@ -122,13 +131,10 @@ _NEWS_KEYWORDS: tuple[str, ...] = (
     "hợp đồng mới",
 )
 
-_FA_KEYWORDS: tuple[str, ...] = (
-    "roe",
-    "roa",
+_FA_PHRASES: tuple[str, ...] = (
     "biên",
     "tỷ số",
     "dòng tiền",
-    "fcf",
     "cờ đỏ",
     "đòn bẩy",
     "d/e",
@@ -137,13 +143,13 @@ _FA_KEYWORDS: tuple[str, ...] = (
     "doanh thu",
     "sức khỏe tài chính",
     "cơ bản",
-    "vas",
 )
+_FA_WORD_RE = re.compile(r"\b(?:roe|roa|fcf|vas|fa)\b", re.IGNORECASE)
 
 _TICKER_RE = re.compile(r"\b([A-Z]{3})\b")
 
 
-def extract_ticker_from_query(query: str, *, fallback_ticker: str) -> str:
+def extract_ticker_from_query(query: str, *, fallback_ticker: str = "") -> str:
     """Extract an explicit 3-letter Vietnamese stock ticker from user_query if present."""
     for match in _TICKER_RE.finditer(query):
         candidate = match.group(1)
@@ -160,13 +166,13 @@ def _default_full_report_sub_queries(ticker: str, year: int) -> list[str]:
     ]
 
 
-def _heuristic_route(state: AgentState) -> RouterDecision:
+def _heuristic_route(state: AgentState, *, safe_query: str, target_year: int) -> RouterDecision:
     """Fast deterministic fallback router used offline or when Tier 1 LLM fails."""
-    mode = state.get("mode", "FULL_REPORT")
-    query = state.get("user_query", "").strip()
-    base_ticker = state.get("ticker", "").strip().upper() or "FPT"
-    target_year = int(state.get("target_year", 2025))
-    ticker = extract_ticker_from_query(query, fallback_ticker=base_ticker)
+    mode = state.get("mode") or "FULL_REPORT"
+    base_ticker = (state.get("ticker") or "").strip().upper()
+    ticker = extract_ticker_from_query(safe_query, fallback_ticker=base_ticker)
+    if not ticker:
+        raise ValueError("Ticker is required: specify `ticker` or mention a valid 3-letter symbol.")
 
     if mode == "FULL_REPORT":
         return RouterDecision(
@@ -182,15 +188,15 @@ def _heuristic_route(state: AgentState) -> RouterDecision:
             reasoning=f"Chế độ FULL_REPORT: kích hoạt đồng thời đủ 4 workers cho {ticker} FY{target_year}.",
         )
 
-    low = query.lower()
+    low = safe_query.lower()
     selected: list[WorkerName] = []
-    if any(kw in low for kw in _FA_KEYWORDS):
+    if any(kw in low for kw in _FA_PHRASES) or _FA_WORD_RE.search(low):
         selected.append("quant_fa")
-    if any(kw in low for kw in _RAG_KEYWORDS):
+    if any(kw in low for kw in _RAG_PHRASES):
         selected.append("hybrid_rag")
-    if any(kw in low for kw in _NEWS_KEYWORDS):
+    if any(kw in low for kw in _NEWS_PHRASES):
         selected.append("news")
-    if any(kw in low for kw in _TA_KEYWORDS):
+    if any(kw in low for kw in _TA_PHRASES) or _TA_WORD_RE.search(low):
         selected.append("quant_ta")
 
     if not selected:
@@ -198,14 +204,16 @@ def _heuristic_route(state: AgentState) -> RouterDecision:
 
     sub_queries: list[str] = []
     if "hybrid_rag" in selected:
-        sub_queries = [query] if query else _default_full_report_sub_queries(ticker, target_year)
+        sub_queries = (
+            [safe_query] if safe_query else _default_full_report_sub_queries(ticker, target_year)
+        )
 
     return RouterDecision(
         ticker=ticker,
-        peer_ticker=state.get("peer_ticker"),
+        peer_ticker=None if ticker != base_ticker else state.get("peer_ticker"),
         routed_workers=selected,
         sub_queries=sub_queries,
-        focus_areas=[query or f"Phân tích {ticker}"],
+        focus_areas=[safe_query or f"Phân tích {ticker}"],
         reasoning=f"COPILOT_CHAT định tuyến tối ưu tới {selected} cho {ticker}.",
     )
 
@@ -213,27 +221,25 @@ def _heuristic_route(state: AgentState) -> RouterDecision:
 def make_router_node(
     *,
     tier1_invoker: StructuredInvoker | None = None,
-) -> Callable[[AgentState], Awaitable[dict[str, Any]]]:
-    """Create the LangGraph Hybrid Router/Planner node."""
+) -> GraphNode:
+    """Create the LangGraph Hybrid Router/Planner node with strict cross-turn state isolation."""
 
     async def router_node(state: AgentState) -> dict[str, Any]:
-        mode = state.get("mode", "FULL_REPORT")
-        target_year = int(state.get("target_year", 2025))
-        user_query = state.get("user_query", "").strip()
-        current_ticker = state.get("ticker", "").strip().upper() or "FPT"
+        mode = state.get("mode") or "FULL_REPORT"
+        prev_year_raw = state.get("target_year")
+        target_year = int(prev_year_raw) if prev_year_raw is not None else DEFAULT_TARGET_YEAR
+        safe_query = sanitize_user_query(state.get("user_query"))
+        prev_ticker = (state.get("ticker") or "").strip().upper()
 
         decision: RouterDecision | None = None
         if tier1_invoker is not None:
-            recent_history = (state.get("messages") or [])[-6:]
-            history_lines = "\n".join(
-                f"- {m.get('role', 'user')}: {m.get('content', '')[:300]}" for m in recent_history
-            )
+            history_xml = format_recent_messages(state.get("messages"))
             user_prompt = (
                 f"Mode: {mode}\n"
-                f"Current Ticker: {current_ticker}\n"
+                f"Current Ticker: {prev_ticker or '(chưa chọn)'}\n"
                 f"Target Fiscal Year: {target_year}\n"
-                f"Recent Conversation History:\n{history_lines or '(trống)'}\n\n"
-                f"Current User Query: {user_query}"
+                f"<conversation_history>\n{history_xml}\n</conversation_history>\n\n"
+                f"<user_query>\n{safe_query}\n</user_query>"
             )
             try:
                 decision = await tier1_invoker.ainvoke_structured(
@@ -241,13 +247,12 @@ def make_router_node(
                     system_prompt=ROUTER_SYSTEM_PROMPT,
                     user_prompt=user_prompt,
                 )
-            except Exception as exc:
-                logger.warning("router_llm_fallback", ticker=current_ticker, error=str(exc))
+            except Exception:
+                logger.warning("router_llm_fallback", ticker=prev_ticker, exc_info=True)
 
         if decision is None:
-            decision = _heuristic_route(state)
+            decision = _heuristic_route(state, safe_query=safe_query, target_year=target_year)
 
-        # Enforce hard invariants for FULL_REPORT mode regardless of LLM variance
         routed_workers = list(dict.fromkeys(decision.routed_workers))
         sub_queries = [q.strip() for q in decision.sub_queries if q.strip()]
         if mode == "FULL_REPORT":
@@ -259,26 +264,53 @@ def make_router_node(
                 if fallback_q not in sub_queries:
                     sub_queries.append(fallback_q)
         elif "hybrid_rag" in routed_workers and not sub_queries:
-            sub_queries = [user_query or f"Thuyết minh BCTC {decision.ticker} FY{target_year}"]
+            sub_queries = [safe_query or f"Thuyết minh BCTC {decision.ticker} FY{target_year}"]
 
-        log_entry = (
-            f"router: mode={mode} ticker={decision.ticker} "
-            f"workers={routed_workers} sub_queries={len(sub_queries)}"
+        # Detect cross-ticker or cross-year context switch to prevent stale ground-truth leakage
+        ticker_changed = bool(prev_ticker and decision.ticker != prev_ticker)
+        prior_fa_year = (state.get("fa_metrics") or {}).get("fiscal_year")
+        year_changed = prior_fa_year is not None and int(prior_fa_year) != target_year
+
+        resolved_peer = (
+            decision.peer_ticker
+            if ticker_changed
+            else (decision.peer_ticker or state.get("peer_ticker"))
         )
-        return {
+
+        update: dict[str, Any] = {
             "ticker": decision.ticker,
-            "peer_ticker": decision.peer_ticker or state.get("peer_ticker"),
+            "peer_ticker": resolved_peer,
+            "target_year": target_year,
+            "user_query": safe_query,
             "routed_workers": routed_workers,
             "sub_queries": sub_queries,
             "focus_areas": decision.focus_areas,
-            # Reset transient per-turn synthesis/critic fields so multi-turn memory stays clean
+            # Always clear per-turn synthesis & critic artifacts so stale drafts never bleed
+            "draft_markdown": "",
+            "claimed_fa_metrics": [],
+            "claimed_ta_setup": None,
+            "used_citation_ids": [],
             "retry_count": 0,
             "stage1_passed": False,
             "stage1_errors_caught": 0,
             "critic_passed": False,
             "critic_issues": [],
-            "messages": [{"role": "user", "content": user_query}] if user_query else [],
-            "execution_logs": [log_entry],
+            "messages": [{"role": "user", "content": safe_query}] if safe_query else [],
+            "execution_logs": [
+                f"router: mode={mode} ticker={decision.ticker} "
+                f"ticker_changed={ticker_changed} workers={routed_workers} sub_queries={len(sub_queries)}"
+            ],
         }
+
+        if ticker_changed:
+            update["fa_metrics"] = {}
+            update["ta_analysis"] = {}
+            update["retrieved_chunks"] = []
+            update["news_sentiment"] = {}
+        elif year_changed:
+            update["fa_metrics"] = {}
+            update["retrieved_chunks"] = []
+
+        return update
 
     return router_node

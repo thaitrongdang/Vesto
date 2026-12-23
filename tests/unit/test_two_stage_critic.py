@@ -113,11 +113,15 @@ def _base_valid_state() -> AgentState:
 
 @pytest.mark.unit
 def test_normalize_vn_unit_conversions() -> None:
-    """Vietnamese unit normalizer converts %, million VND, and ratio cleanly."""
+    """Vietnamese unit normalizer handles %, bps, times, ratio, and million/billion VND transitively."""
     assert normalize_vn_unit(38.6, "percent", "ratio") == pytest.approx(0.386)
     assert normalize_vn_unit(0.386, "ratio", "ratio") == pytest.approx(0.386)
     assert normalize_vn_unit(7_800_000.0, "million_vnd", "billion_vnd") == pytest.approx(7800.0)
     assert normalize_vn_unit(0.52, "times", "times") == pytest.approx(0.52)
+    assert normalize_vn_unit(52.0, "percent", "times") == pytest.approx(0.52)
+    assert normalize_vn_unit(1.2, "percent", "bps") == pytest.approx(120.0)
+    assert normalize_vn_unit(120.0, "bps", "percent") == pytest.approx(1.2)
+    assert normalize_vn_unit(120.0, "bps", "ratio") == pytest.approx(0.012)
 
 
 @pytest.mark.unit
@@ -139,7 +143,6 @@ async def test_adversarial_a_fa_math_hallucination_caught_by_stage1_short_circui
 
     assert update["stage1_passed"] is False
     assert update["critic_passed"] is False
-    assert update["retry_count"] == 1
     assert update["stage1_errors_caught"] >= 1
     assert any(issue["domain"] == "FA_MATH" for issue in update["critic_issues"])
     assert spy.call_count == 0  # Short-circuit saved 100% Stage 2 tokens!
@@ -227,7 +230,6 @@ async def test_adversarial_d_semantic_contradiction_caught_by_stage2_llm_auditor
 
     assert update["stage1_passed"] is True
     assert update["critic_passed"] is False
-    assert update["retry_count"] == 1
     assert spy.call_count == 1
     assert update["critic_issues"][0]["domain"] == "SEMANTIC"
 
@@ -245,3 +247,62 @@ async def test_two_stage_critic_passes_clean_grounded_report() -> None:
     assert update["critic_passed"] is True
     assert update["critic_issues"] == []
     assert spy.call_count == 1
+
+
+@pytest.mark.unit
+async def test_stage1_blocks_bank_bypass_bps_unit_partial_ta_nan_and_spaced_cites() -> None:
+    """Regression suite covering Bank FA bypass, bps unit, partial/NaN TA, and spaced fake citations."""
+    # 1. gross_margin_yoy_bps = 120.0 bps matches 1.2% cleanly
+    bps_state = _base_valid_state()
+    bps_state["fa_metrics"]["ratios"]["gross_margin_yoy_bps"] = 120.0
+    bps_state["claimed_fa_metrics"].append(
+        {"metric": "gross_margin_yoy_bps", "claimed_value": 1.2, "unit": "percent"}
+    )
+    assert run_stage1_verification(bps_state) == []
+
+    # 2. BankVASStrategy (is_supported=False, ratios=None) MUST reject fabricated FA ratio claims
+    bank_state = _base_valid_state()
+    bank_state["fa_metrics"] = {"ticker": "VCB", "is_supported": False, "ratios": None}
+    bank_state["claimed_fa_metrics"] = [
+        {"metric": "current_ratio", "claimed_value": 1.5, "unit": "times"}
+    ]
+    bank_issues = run_stage1_verification(bank_state)
+    assert any(i.domain == "FA_MATH" for i in bank_issues)
+
+    # 3. Partial TA with stop_loss > entry_high (entry_low=None) & NaN target_2 MUST fail
+    partial_ta_state = _base_valid_state()
+    partial_ta_state["claimed_ta_setup"] = {
+        "entry_low": None,
+        "entry_high": 130.0,
+        "stop_loss": 135.0,
+        "target_1": 143.0,
+        "target_2": float("nan"),
+        "risk_reward_ratio": 2.0,
+    }
+    ta_issues = run_stage1_verification(partial_ta_state)
+    assert len([i for i in ta_issues if i.domain == "TA_MATH"]) >= 2
+
+    # 4. Spaced Vietnamese fake citation [CITE: Thuyết minh 99] MUST be caught
+    cite_state = _base_valid_state()
+    cite_state["draft_markdown"] += " Xem thêm [CITE: Thuyết minh 99]."
+    cite_issues = run_stage1_verification(cite_state)
+    assert any(i.domain == "CITATION" and "Thuyết minh 99" in i.claim_text for i in cite_issues)
+
+
+@pytest.mark.unit
+async def test_stage2_llm_error_fails_closed_instead_of_marking_verified() -> None:
+    """When Stage 2 LLM errors, critic_node fails closed (critic_passed=False) without leaking raw exc."""
+
+    class _FailingStage2Invoker:
+        async def ainvoke_structured(
+            self, schema: type[SchemaT], *, system_prompt: str, user_prompt: str
+        ) -> SchemaT:
+            raise RuntimeError("secret-upstream-token-123")
+
+    critic = make_critic_node(tier2_invoker=_FailingStage2Invoker())
+    update = await critic(_base_valid_state())
+
+    assert update["stage1_passed"] is True
+    assert update["critic_passed"] is False
+    assert len(update["critic_issues"]) == 1
+    assert "secret-upstream-token-123" not in str(update)

@@ -2,50 +2,37 @@
 
 from __future__ import annotations
 
-import json
-from collections.abc import Awaitable, Callable
 from typing import Any
 
 import structlog
 
 from src.agents.llm_factory import StructuredInvoker
+from src.agents.prompts.context import format_ground_truth_context
 from src.agents.prompts.critic import STAGE2_CRITIC_SYSTEM_PROMPT
-from src.agents.state import AgentState, CriticEvaluation
+from src.agents.state import AgentState, CriticEvaluation, CriticIssue, GraphNode
 from src.agents.verifier import run_stage1_verification
 
 logger = structlog.get_logger(__name__)
 
 
 def _build_stage2_prompt(state: AgentState) -> str:
-    fa_summary = json.dumps(state.get("fa_metrics") or {}, ensure_ascii=False, indent=2)
-    ta_raw = dict(state.get("ta_analysis") or {})
-    if isinstance(ta_raw.get("ichimoku"), dict):
-        ichi_copy = dict(ta_raw["ichimoku"])
-        ichi_copy.pop("series", None)
-        ta_raw["ichimoku"] = ichi_copy
-    ta_summary = json.dumps(ta_raw, ensure_ascii=False, indent=2)
-    chunks_summary = "\n\n".join(
-        f"[{c.get('chunk_id')}] (Trang {c.get('page_number')}): {str(c.get('content_markdown', ''))[:700]}"
-        for c in (state.get("retrieved_chunks") or [])[:6]
-    )
+    ticker = (state.get("ticker") or "").strip().upper()
+    draft = state.get("draft_markdown") or ""
     return (
-        f"Mã CP: {state.get('ticker', '')} | Câu hỏi người dùng: {state.get('user_query', '')}\n\n"
-        f"=== BẢN NHÁP CẦN KIỂM TOÁN ===\n{state.get('draft_markdown', '')}\n\n"
-        f"=== GROUND TRUTH FA (VAS) ===\n{fa_summary}\n\n"
-        f"=== GROUND TRUTH TA (POLARS) ===\n{ta_summary}\n\n"
-        f"=== BẰNG CHỨNG THUYẾT MINH BCTC ===\n{chunks_summary or '(trống)'}"
+        f"Mã CP: {ticker}\n\n"
+        f"<draft_to_audit>\n{draft}\n</draft_to_audit>\n\n"
+        f"{format_ground_truth_context(state)}"
     )
 
 
 def make_critic_node(
     *,
     tier2_invoker: StructuredInvoker | None = None,
-) -> Callable[[AgentState], Awaitable[dict[str, Any]]]:
+) -> GraphNode:
     """Create the Two-Stage Critic Guardrail node with deterministic Stage 1 short-circuit."""
 
     async def critic_node(state: AgentState) -> dict[str, Any]:
-        prev_retry = int(state.get("retry_count", 0))
-        prev_s1_caught = int(state.get("stage1_errors_caught", 0))
+        prev_s1_caught = int(state.get("stage1_errors_caught") or 0)
 
         # --- STAGE 1: Deterministic Python Verifier (<20ms, $0) ---
         stage1_issues = run_stage1_verification(state)
@@ -54,18 +41,17 @@ def make_critic_node(
             domains = sorted({issue.domain for issue in stage1_issues})
             log_entry = (
                 f"critic: stage1=FAIL ({len(stage1_issues)} issues: {domains}) "
-                f"-> short-circuit skipped stage2 (retry={prev_retry + 1})"
+                "-> short-circuit skipped stage2"
             )
             return {
                 "stage1_passed": False,
                 "stage1_errors_caught": prev_s1_caught + len(stage1_issues),
                 "critic_passed": False,
                 "critic_issues": serialized,
-                "retry_count": prev_retry + 1,
                 "execution_logs": [log_entry],
             }
 
-        # --- STAGE 2: LLM Semantic Auditor (temperature = 0.0) ---
+        # --- STAGE 2: LLM Semantic Auditor (temperature = 0.0, fail-closed on errors) ---
         if tier2_invoker is None:
             return {
                 "stage1_passed": True,
@@ -81,17 +67,27 @@ def make_critic_node(
                 user_prompt=_build_stage2_prompt(state),
             )
         except Exception as exc:
+            err_code = type(exc).__name__
             logger.warning(
                 "stage2_critic_llm_error",
                 ticker=state.get("ticker", ""),
-                error=str(exc),
+                exc_info=True,
+            )
+            fail_closed_issue = CriticIssue(
+                domain="SEMANTIC",
+                claim_text="Kiểm toán ngữ nghĩa Tầng 2 tạm thời gián đoạn.",
+                expected_truth="Cần hoàn tất xác minh ngữ nghĩa trước khi gắn nhãn VERIFIED.",
+                correction_instruction=(
+                    "Rà soát lại tính nhất quán FA x TA, Cờ Đỏ VAS và trích dẫn thuyết minh "
+                    "để kiểm toán lại ở lượt tiếp theo."
+                ),
             )
             return {
                 "stage1_passed": True,
-                "critic_passed": True,
-                "critic_issues": [],
+                "critic_passed": False,
+                "critic_issues": [fail_closed_issue.model_dump(mode="json")],
                 "execution_logs": [
-                    f"critic: stage1=PASS, stage2_error={exc} -> fallback PASS on verified math"
+                    f"critic: stage1=PASS, stage2_error_code={err_code} -> fail-closed FAIL"
                 ],
             }
 
@@ -101,10 +97,8 @@ def make_critic_node(
                 "stage1_passed": True,
                 "critic_passed": False,
                 "critic_issues": serialized,
-                "retry_count": prev_retry + 1,
                 "execution_logs": [
-                    f"critic: stage1=PASS, stage2=FAIL ({len(serialized)} semantic issues, "
-                    f"retry={prev_retry + 1})"
+                    f"critic: stage1=PASS, stage2=FAIL ({len(serialized)} semantic issues)"
                 ],
             }
 

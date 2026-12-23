@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -95,13 +96,49 @@ class Settings(BaseSettings):
 
     @property
     def async_database_url(self) -> str:
-        """Normalize Neon/Render postgres URLs to SQLAlchemy asyncpg dialect."""
+        """Normalize Neon/Render postgres URLs to SQLAlchemy asyncpg dialect safely.
+
+        asyncpg rejects libpq query parameters like `sslmode` and `channel_binding`;
+        translate `sslmode` -> `ssl` and drop unsupported `channel_binding`.
+        """
         url = self.postgres_url.strip()
         if url.startswith("postgres://"):
-            return "postgresql+asyncpg://" + url[len("postgres://") :]
-        if url.startswith("postgresql://"):
-            return "postgresql+asyncpg://" + url[len("postgresql://") :]
-        return url
+            url = "postgresql+asyncpg://" + url[len("postgres://") :]
+        elif url.startswith("postgresql://"):
+            url = "postgresql+asyncpg://" + url[len("postgresql://") :]
+
+        if not url.startswith("postgresql+asyncpg://"):
+            return url
+
+        parts = urlsplit(url)
+        if not parts.query:
+            return url
+
+        normalized_params: list[tuple[str, str]] = []
+        has_ssl = False
+        for key, value in parse_qsl(parts.query, keep_blank_values=True):
+            lower_key = key.lower()
+            if lower_key == "channel_binding":
+                continue
+            if lower_key == "sslmode":
+                if not has_ssl:
+                    ssl_val = "disable" if value.lower() == "disable" else "require"
+                    normalized_params.append(("ssl", ssl_val))
+                    has_ssl = True
+                continue
+            if lower_key == "ssl":
+                has_ssl = True
+            normalized_params.append((key, value))
+
+        return urlunsplit(
+            (
+                parts.scheme,
+                parts.netloc,
+                parts.path,
+                urlencode(normalized_params),
+                parts.fragment,
+            )
+        )
 
 
 @lru_cache(maxsize=1)

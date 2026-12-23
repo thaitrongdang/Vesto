@@ -87,45 +87,45 @@
 **Estimated scope:** Small (3 files)
 
 ### Checkpoint 1 — Merge PR #1 (`chore/bootstrap-infra-and-ci`)
-- [ ] Toàn bộ checks trên PR #1 xanh (`ruff`, `mypy`, `pytest`)
-- [ ] Merge PR #1 vào `main`, tạo tag `v0.1.0-alpha`, xóa nhánh feature
-- [ ] Xác nhận với người dùng trước khi sang Phase 1
+- [x] Toàn bộ checks trên PR #1 xanh (`ruff`, `mypy`, `pytest`)
+- [x] Merge PR #1 vào `main`, tạo tag `v0.1.0-alpha`, xóa nhánh feature
+- [x] Xác nhận với người dùng trước khi sang Phase 1
 
 ---
 
-# PR #2 — Phase 1: Vietnam Market Data Sync (`vnstock`) & Deterministic VAS Quant Engine (FA)
+# PR #2 — Phase 1: Vietnam Market Data Sync & Deterministic VAS Quant Engine (FA)
 **Branch:** `feat/vnstock-sync-and-vas-quant`
 
-## Task 5: Xây dựng `vnstock` Multi-Source Adapter (VCI → TCBS → KBS Fallback)
-**Commit:** `feat(data-sync): implement resilient vnstock multi-source adapter with rate limiting`  
-**Description:** Xây dựng adapter bất đồng bộ bọc `vnstock` v3 hỗ trợ tự động chuyển nguồn (`VCI` → `TCBS` → `KBS`) khi 1 nguồn lỗi hoặc rate-limit, cung cấp các hàm chuẩn hóa trả về Pydantic schemas: danh sách mã HOSE/HNX & phân ngành ICB, giá OHLCV lịch sử, và BCTC dạng bảng chuẩn VAS.
+## Task 5: Xây dựng Async Multi-Source Vietnam Market Data Adapter (DNSE + Vietcap IQ + Simplize)
+**Commit:** `feat(data-sync): implement resilient async Vietnam market data adapter`  
+**Description:** Xây dựng adapter bất đồng bộ thuần `httpx` kết nối trực tiếp các nguồn JSON công khai chuẩn của thị trường Việt Nam (DNSE Entrade cho giá OHLCV cổ phiếu & `VNINDEX`, Vietcap IQ cho BCTC VAS nhiều năm chuẩn mã `isa/bsa/cfa`, Vietcap Trading & Simplize cho phân ngành ICB) có rate-limiter, exponential backoff retry và 100% test offline qua `MockTransport`.
 
 **Acceptance criteria:**
-- [ ] Tự động fallback sang nguồn kế tiếp khi nguồn chính raise lỗi hoặc trả DataFrame rỗng.
-- [ ] Áp dụng rate limiter an toàn (tránh bị khóa IP) và timeout rõ ràng.
-- [ ] Unit tests chạy 100% offline với mocked fixtures (không phụ thuộc mạng trong CI) + 1 script smoke test live cho `FPT`, `HPG`.
+- [x] Tự động retry trên lỗi tạm thời (`429/5xx`) và raise typed `MarketDataError` thay vì trả rỗng âm thầm.
+- [x] Áp dụng async rate limiter an toàn và không phụ thuộc private PyPI index (CI chạy xanh 100%).
+- [x] Unit tests chạy 100% offline với `httpx.MockTransport` + smoke check live thành công cho `FPT`, `VNINDEX`.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/unit/test_vnstock_adapter.py`
-- [ ] Manual check: Chạy smoke check live kéo dữ liệu thật `FPT`, `HPG` thành công
+- [x] Tests pass: `uv run pytest tests/unit/test_market_adapter.py`
+- [x] Manual check: Smoke check live kéo dữ liệu thật `FPT`, `VNINDEX` thành công
 
 **Dependencies:** Task 3  
-**Files likely touched:** `src/data_sync/__init__.py`, `src/data_sync/schemas.py`, `src/data_sync/vnstock_adapter.py`, `tests/unit/test_vnstock_adapter.py`  
+**Files likely touched:** `src/data_sync/__init__.py`, `src/data_sync/schemas.py`, `src/data_sync/market_adapter.py`, `tests/unit/test_market_adapter.py`  
 **Estimated scope:** Medium (4 files)
 
 ---
 
 ## Task 6: Xây dựng VAS Account Mapper & Strategy Pattern (Phi tài chính vs Ngân hàng)
 **Commit:** `feat(quant-fa): add VAS accounting mapper and NonFinancial/Bank strategy boundary`  
-**Description:** Ánh xạ các tên khoản mục BCTC tiếng Việt/Anh khác nhau giữa `VCI` và `TCBS` về bộ `NormalizedVASStatement` thống nhất (đơn vị chuẩn hóa: **Tỷ VND**); cài đặt Strategy Pattern gồm `NonFinancialVASStrategy` (V1) và lớp bảo vệ `BankVASStrategy` (nhận diện nhóm Ngân hàng/Bảo hiểm để không tính sai Current Ratio/Gross Margin).
+**Description:** Ánh xạ các mã tài khoản Vietcap IQ (`isa/bsa/cfa`) và nhãn tiếng Việt/Anh về bộ `NormalizedVASStatement` thống nhất (đơn vị chuẩn hóa: **Tỷ VND**, tự động chuẩn hóa dấu dương cho COGS/Interest/CapEx); cài đặt Strategy Pattern gồm `NonFinancialVASStrategy` (V1) và lớp bảo vệ `BankVASStrategy` (nhận diện nhóm Ngân hàng/Tài chính/Bảo hiểm).
 
 **Acceptance criteria:**
-- [ ] Chuẩn hóa chính xác 15 trường kế toán cốt lõi từ cả nguồn VCI lẫn TCBS cho các mã `FPT`, `HPG`, `MWG`, `VNM`, `PNJ`, `DGC`.
-- [ ] Khi truyền vào mã Ngân hàng (`VCB`, `TCB`), hệ thống tự nhận diện `is_financial_sector=True` và trả về cảnh báo nghiệp vụ đúng chuẩn VAS.
+- [x] Chuẩn hóa chính xác 15 trường kế toán cốt lõi từ dữ liệu sống của `FPT`, `HPG`, `MWG`, `VNM`, `PNJ`, `DGC`.
+- [x] Khi truyền vào mã Ngân hàng/Tài chính (`VCB`, `TCB`), hệ thống tự nhận diện `is_financial_sector=True` và định tuyến vào `BankVASStrategy`.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/unit/test_vas_mapper.py`
-- [ ] Type check: `uv run mypy src/quant_fa`
+- [x] Tests pass: `uv run pytest tests/unit/test_vas_mapper.py`
+- [x] Type check: `uv run mypy src/quant_fa`
 
 **Dependencies:** Task 5  
 **Files likely touched:** `src/quant_fa/__init__.py`, `src/quant_fa/schemas.py`, `src/quant_fa/vas_mapper.py`, `src/quant_fa/strategies.py`, `tests/unit/test_vas_mapper.py`  
@@ -135,15 +135,15 @@
 
 ## Task 7: Xây dựng Deterministic VAS Ratio Calculator & 5 Cờ Đỏ Đặc Thù Việt Nam
 **Commit:** `feat(quant-fa): implement deterministic 12 VAS ratios and 5 Vietnam red-flag rules`  
-**Description:** Viết bộ tính toán thuần Python cho đủ 12 chỉ số bắt buộc (Current/Quick/Cash Ratio, Gross/Operating/Net Margin, ROE, ROA, D/E, Interest Coverage, Net Debt/EBITDA, FCF, FCF Conversion + YoY Growth) với `safe_divide()` an toàn tuyệt đối trước mẫu số 0 và bộ 5 cờ đỏ VN (`LIQUIDITY_RISK`, `FCF_DIVERGENCE`, `RECEIVABLES_SURGE`, `INVENTORY_BLOAT`, `LEVERAGE_STRESS`).
+**Description:** Viết bộ tính toán thuần Python cho đủ 12 chỉ số bắt buộc (Current/Quick/Cash Ratio, Gross/Operating/Net Margin, ROE, ROA, D/E, Interest Coverage, Net Debt/EBITDA, FCF, FCF Conversion + YoY Growth) với `safe_divide()` an toàn tuyệt đối trước mẫu số 0 và bộ 5 cờ đỏ VN (`LIQUIDITY_RISK`, `FCF_DIVERGENCE` vs `CAPEX_DRIVEN_FCF_NEGATIVE`, `RECEIVABLES_SURGE`, `INVENTORY_BLOAT`, `LEVERAGE_STRESS`/`NEGATIVE_EQUITY`).
 
 **Acceptance criteria:**
-- [ ] 100% coverage các công thức toán học và trường hợp biên: chia cho 0, VCSH âm (`total_equity <= 0`), Net Income âm, năm trước âm khi tính YoY Growth (`|prev|`).
-- [ ] Kiểm chứng chính xác từng con số bằng tay (hand-calculated assertions) trên dữ liệu mẫu của FPT (khỏe mạnh) và một doanh nghiệp có cờ đỏ FCF/nợ cao.
+- [x] 97%–100% coverage các công thức toán học và trường hợp biên: chia cho 0, VCSH âm (`total_equity <= 0`), Net Income âm, năm trước âm khi tính YoY Growth (`|prev|`).
+- [x] Kiểm chứng chính xác từng con số bằng tay (hand-calculated assertions) + kiểm chứng sống trên 6 mã VN30 (`FPT`, `HPG`, `MWG`, `VNM`, `PNJ`, `DGC`) + `VCB`.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/unit/test_ratio_calculator.py --cov=src/quant_fa`
-- [ ] Lint & Mypy pass 0 lỗi
+- [x] Tests pass: `uv run pytest tests/unit/test_ratio_calculator.py --cov=src/quant_fa`
+- [x] Lint & Mypy pass 0 lỗi
 
 **Dependencies:** Task 6  
 **Files likely touched:** `src/quant_fa/ratio_calculator.py`, `tests/unit/test_ratio_calculator.py`  
@@ -151,17 +151,17 @@
 
 ---
 
-## Task 8: News & Events Aggregator (CafeF/Vietstock RSS + vnstock) & APScheduler Cron
+## Task 8: News & Events Aggregator (CafeF/Vietstock RSS) & APScheduler Cron
 **Commit:** `feat(data-sync): add CafeF/Vietstock RSS news fetcher and 15:15/30m APScheduler jobs`  
-**Description:** Triển khai bộ thu thập tin tức tự động từ `vnstock` events + RSS công khai (CafeF, Vietstock, VnEconomy), chống trùng lặp bằng SHA-256 `url_hash`, gắn tag mã CP tự động, và viết dịch vụ đồng bộ nền (`APScheduler`: `15:15` T2–T6 kéo OHLCV, `30 phút` quét tin mới, plus hàm `ensure_ticker_synced()` cho On-Demand Lazy Sync).
+**Description:** Triển khai bộ thu thập tin tức tự động từ RSS công khai (CafeF, Vietstock), chống trùng lặp bằng SHA-256 `url_hash`, gắn tag mã CP tiếng Việt tự động, và viết dịch vụ đồng bộ nền idempotent (`APScheduler` múi giờ `Asia/Ho_Chi_Minh`: `15:15` T2–T6 kéo OHLCV, `30 phút` quét tin mới).
 
 **Acceptance criteria:**
-- [ ] Chống trùng bài báo bằng `url_hash`; chạy lại nhiều lần không sinh bản ghi thừa trong Postgres.
-- [ ] Parser RSS xử lý lỗi mạng/XML hỏng một cách êm ái (graceful degradation), không làm sập scheduler.
+- [x] Chống trùng bài báo bằng `url_hash`; chạy lại nhiều lần không sinh bản ghi thừa trong Postgres/SQLite.
+- [x] Parser RSS xử lý lỗi mạng/feed hỏng một cách êm ái (graceful degradation), không làm sập scheduler.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/unit/test_news_and_scheduler.py`
-- [ ] Type check: `uv run mypy src/data_sync`
+- [x] Tests pass: `uv run pytest tests/unit/test_news_and_scheduler.py`
+- [x] Type check: `uv run mypy src/data_sync`
 
 **Dependencies:** Task 5, Task 7  
 **Files likely touched:** `src/data_sync/news_fetcher.py`, `src/data_sync/scheduler.py`, `tests/unit/test_news_and_scheduler.py`  

@@ -136,7 +136,11 @@ class GeminiVisionOCRBackend:
             "generationConfig": {"temperature": 0.0},
         }
         url = GEMINI_VISION_URL.format(model=self._model)
-        response = await self._client.post(url, params={"key": self._api_key}, json=payload)
+        response = await self._client.post(
+            url,
+            headers={"x-goog-api-key": self._api_key},
+            json=payload,
+        )
         response.raise_for_status()
         data = response.json()
         candidates = data.get("candidates") or []
@@ -195,10 +199,17 @@ def _extract_digital_page_sync(
         return full_text, tables_out, narrative_text
 
 
+MAX_RASTER_DIM_PX = 2400
+
+
 def _render_page_png_sync(pdf_path: Path, page_index: int, dpi: int = 180) -> bytes:
     with pymupdf.open(pdf_path) as doc:
         page = doc.load_page(page_index)
-        pix = page.get_pixmap(dpi=dpi)
+        # Guard against PDF MediaBox pixel-flood bombs on 512MB containers
+        rect = page.rect
+        max_side_pts = max(float(rect.width), float(rect.height), 1.0)
+        safe_dpi = min(float(dpi), (MAX_RASTER_DIM_PX * 72.0) / max_side_pts)
+        pix = page.get_pixmap(dpi=max(36, int(safe_dpi)))
         return bytes(pix.tobytes("png"))
 
 
@@ -235,10 +246,12 @@ class DualModeVietnamesePDFParser:
         company_name: str,
         fiscal_year: int,
         report_type: str = "AUDITED_ANNUAL",
+        chunk_id_prefix: str = "",
     ) -> list[ParsedChunk]:
         """Parse every page into intact table chunks (with bbox) and narrative chunks."""
         path = Path(pdf_path)
         clean_ticker = ticker.strip().upper()
+        id_prefix = f"{chunk_id_prefix.strip()}_" if chunk_id_prefix.strip() else ""
         page_count = await asyncio.to_thread(_get_pdf_page_count_sync, path)
 
         chunks: list[ParsedChunk] = []
@@ -265,7 +278,7 @@ class DualModeVietnamesePDFParser:
                 has_table = "| --- |" in ocr_markdown or "|---|" in ocr_markdown
                 chunks.append(
                     ParsedChunk(
-                        chunk_id=f"{clean_ticker}_{fiscal_year}_P{page_num:03d}_OCR01",
+                        chunk_id=f"{id_prefix}{clean_ticker}_{fiscal_year}_P{page_num:03d}_OCR01",
                         ticker=clean_ticker,
                         company_name=company_name,
                         fiscal_year=fiscal_year,
@@ -289,7 +302,7 @@ class DualModeVietnamesePDFParser:
                     continue
                 chunks.append(
                     ParsedChunk(
-                        chunk_id=f"{clean_ticker}_{fiscal_year}_P{page_num:03d}_TBL{t_idx:02d}",
+                        chunk_id=f"{id_prefix}{clean_ticker}_{fiscal_year}_P{page_num:03d}_TBL{t_idx:02d}",
                         ticker=clean_ticker,
                         company_name=company_name,
                         fiscal_year=fiscal_year,
@@ -314,7 +327,7 @@ class DualModeVietnamesePDFParser:
             ):
                 chunks.append(
                     ParsedChunk(
-                        chunk_id=f"{clean_ticker}_{fiscal_year}_P{page_num:03d}_NAR{n_idx:02d}",
+                        chunk_id=f"{id_prefix}{clean_ticker}_{fiscal_year}_P{page_num:03d}_NAR{n_idx:02d}",
                         ticker=clean_ticker,
                         company_name=company_name,
                         fiscal_year=fiscal_year,

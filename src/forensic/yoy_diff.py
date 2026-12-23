@@ -28,6 +28,11 @@ from src.rag.vn_tokenizer import build_bm25_sparse_vector
 
 logger = structlog.get_logger(__name__)
 
+
+class InvalidDiffPeriodError(ValueError):
+    """Raised when base_year / compare_year inputs are invalid for YoY comparison."""
+
+
 EmbedFn = Callable[[list[str]], Awaitable[list[list[float]]]]
 DiffSummarizerFn = Callable[
     [str, int, int, list[dict[str, object]]],
@@ -262,7 +267,7 @@ class GeminiDiffSummarizer:
         )
         response = await self._client.post(
             url,
-            params={"key": self._api_key},
+            headers={"x-goog-api-key": self._api_key},
             json={
                 "contents": [{"parts": [{"text": prompt}]}],
                 "generationConfig": {
@@ -325,7 +330,7 @@ class ForensicYoYDiffEngine:
         """Compute semantic YoY diff directly from in-memory chunks using at most 1 LLM call."""
         clean_ticker = ticker.strip().upper()
         if compare_year <= base_year:
-            raise ValueError(
+            raise InvalidDiffPeriodError(
                 f"compare_year ({compare_year}) must be strictly greater than base_year ({base_year})"
             )
 
@@ -458,7 +463,7 @@ class ForensicYoYDiffEngine:
                     ticker=clean_ticker,
                     base_year=base_year,
                     compare_year=compare_year,
-                    error=str(exc),
+                    error_type=type(exc).__name__,
                 )
 
         items: list[YoYDiffItem] = []
@@ -510,7 +515,7 @@ class ForensicYoYDiffEngine:
 
         clean_ticker = ticker.strip().upper()
         if compare_year <= base_year:
-            raise ValueError(
+            raise InvalidDiffPeriodError(
                 f"compare_year ({compare_year}) must be strictly greater than base_year ({base_year})"
             )
 

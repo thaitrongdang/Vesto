@@ -14,7 +14,7 @@ from src.api.main import create_app
 from src.core.config import Settings
 from src.core.database import DatabaseManager
 from src.core.models import Base, NewsArticle, OHLCVDaily
-from src.core.tracing import VestoTracer
+from src.core.tracing import VestoTracer, mask_sensitive_telemetry
 
 
 class _FakeQdrantClient:
@@ -172,3 +172,24 @@ async def test_health_endpoint_reports_degraded_without_leaking_internal_errors(
     finally:
         await redis_client.aclose()
         await db.dispose()
+
+
+@pytest.mark.unit
+def test_telemetry_mask_redacts_secrets_and_production_config_guard() -> None:
+    """Langfuse telemetry mask strips API keys and production config guard blocks unsafe defaults."""
+    fake_gemini = "AIza" + "SyAbCdEfGhIjKlMnOpQrStUvWxYz"
+    fake_openai = "sk-" + "proj1234567890abcdef"
+    fake_lf = "pk-" + "lf-abc123"
+    masked = mask_sensitive_telemetry(
+        data={
+            "prompt": f"Error with key {fake_gemini} and {fake_openai}",
+            "nested": [fake_lf],
+        }
+    )
+    assert "AIza" not in masked["prompt"]
+    assert "sk-proj" not in masked["prompt"]
+    assert masked["nested"] == ["[REDACTED]"]
+
+    unsafe_prod = Settings(app_env="production", debug=True)
+    with pytest.raises(ValueError, match="DEBUG"):
+        unsafe_prod.validate_production_security()

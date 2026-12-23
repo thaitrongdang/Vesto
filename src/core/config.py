@@ -60,15 +60,33 @@ class Settings(BaseSettings):
     enable_scheduler: bool = Field(default=False)
     vnstock_default_source: VnstockSource = Field(default="VCI")
     cors_origins: str = Field(default="http://localhost:3000,http://127.0.0.1:3000")
+    api_access_key: SecretStr | None = Field(default=None)
+    rate_limit_per_minute: int = Field(default=30, ge=1, le=600)
 
     @property
     def cors_origin_list(self) -> list[str]:
-        """Parse comma-separated CORS allowlist, rejecting unsafe wildcards."""
-        return [
-            origin.strip()
-            for origin in self.cors_origins.split(",")
-            if origin.strip() and origin.strip() != "*"
-        ]
+        """Parse comma-separated CORS allowlist, rejecting unsafe wildcards and 'null'."""
+        origins: list[str] = []
+        for raw in self.cors_origins.split(","):
+            origin = raw.strip()
+            if not origin or origin in {"*", "null"}:
+                continue
+            if origin.startswith(("https://", "http://")):
+                origins.append(origin)
+        return origins
+
+    def validate_production_security(self) -> None:
+        """Fail closed if unsafe defaults are configured in production."""
+        if self.app_env != "production":
+            return
+        if self.debug:
+            raise ValueError("DEBUG must be false in production.")
+        if "postgres:postgres@" in self.postgres_url:
+            raise ValueError("Default local Postgres credentials are forbidden in production.")
+        if self.qdrant_api_key is not None and self.qdrant_url.startswith("http://"):
+            raise ValueError("QDRANT_URL must use https:// when QDRANT_API_KEY is configured.")
+        if self.langfuse_secret_key is not None and not self.langfuse_host.startswith("https://"):
+            raise ValueError("LANGFUSE_HOST must use https:// in production.")
 
     @property
     def is_sqlite(self) -> bool:

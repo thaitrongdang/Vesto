@@ -97,7 +97,11 @@ class GeminiContextLLM:
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 0.0, "maxOutputTokens": 160},
         }
-        response = await self._client.post(url, params={"key": self._api_key}, json=payload)
+        response = await self._client.post(
+            url,
+            headers={"x-goog-api-key": self._api_key},
+            json=payload,
+        )
         response.raise_for_status()
         data = response.json()
         parts = (data["candidates"][0]["content"]).get("parts") or []
@@ -147,7 +151,7 @@ class VietnameseContextualEnricher:
                 logger.warning(
                     "contextual_enrichment_fallback",
                     chunk_id=chunk.chunk_id,
-                    error=str(exc),
+                    error_type=type(exc).__name__,
                 )
                 prefix = build_deterministic_context_prefix(chunk)
 

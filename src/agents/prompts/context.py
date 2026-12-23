@@ -20,11 +20,11 @@ CITE_TAG_REGEX = re.compile(r"\[CITE:\s*([^\[\]]+?)\s*\]", re.IGNORECASE)
 
 
 def sanitize_user_query(raw_query: str | None) -> str:
-    """Trim and bound untrusted user queries before entering prompts or logs."""
+    """Trim, bound, and escape XML tag delimiters in untrusted user queries."""
     cleaned = (raw_query or "").strip()
     if len(cleaned) > MAX_USER_QUERY_CHARS:
-        return cleaned[:MAX_USER_QUERY_CHARS]
-    return cleaned
+        cleaned = cleaned[:MAX_USER_QUERY_CHARS]
+    return cleaned.replace("<", "&lt;").replace(">", "&gt;")
 
 
 def strip_ichimoku_series(ta_analysis: dict[str, Any] | None) -> dict[str, Any]:

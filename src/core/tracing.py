@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import structlog
@@ -9,6 +10,21 @@ import structlog
 from src.core.config import Settings
 
 logger = structlog.get_logger(__name__)
+
+_SECRET_PATTERN = re.compile(
+    r"(sk-[A-Za-z0-9_\-]{16,}|AIza[A-Za-z0-9_\-]{20,}|pk-lf-[A-Za-z0-9_\-]+|sk-lf-[A-Za-z0-9_\-]+)"
+)
+
+
+def mask_sensitive_telemetry(data: Any, **_: Any) -> Any:
+    """Redact API keys/tokens recursively before payloads leave the server to Langfuse."""
+    if isinstance(data, str):
+        return _SECRET_PATTERN.sub("[REDACTED]", data)
+    if isinstance(data, dict):
+        return {k: mask_sensitive_telemetry(v) for k, v in data.items()}
+    if isinstance(data, list):
+        return [mask_sensitive_telemetry(item) for item in data]
+    return data
 
 
 class VestoTracer:
@@ -50,6 +66,7 @@ class VestoTracer:
                 base_url=settings.langfuse_host,
                 environment=settings.app_env,
                 release=settings.app_version,
+                mask=mask_sensitive_telemetry,
             )
             return cls(client=client, public_key=pub, enabled=True)
         except Exception:

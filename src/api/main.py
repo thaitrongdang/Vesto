@@ -19,9 +19,9 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from src.agents.graph import build_vesto_graph, create_checkpointer
 from src.agents.llm_factory import TieredLLMFactory
-from src.agents.nodes.workers import WorkerDependencies
 from src.api.dependencies import AppContainer
 from src.api.routes import analysis, benchmarks, chart, documents, forensic, health, sectors
+from src.api.worker_providers import build_live_worker_dependencies
 from src.core.config import Settings, get_settings
 from src.core.database import DatabaseManager, create_redis_client
 from src.core.tracing import VestoTracer
@@ -228,8 +228,15 @@ async def _wire_production_container(
         tier2_synth = factory.get_structured_invoker("tier2", temperature=0.1)
         tier2_critic = factory.get_structured_invoker("tier2", temperature=0.0)
         checkpointer = await stack.enter_async_context(create_checkpointer(settings.postgres_url))
+        worker_deps = build_live_worker_dependencies(
+            db=db,
+            settings=settings,
+            qdrant=qdrant,
+            embed_fn=embed_fn,
+            tier1_invoker=tier1_invoker,
+        )
         compiled_graph = build_vesto_graph(
-            worker_deps=WorkerDependencies(tier1_invoker=tier1_invoker),
+            worker_deps=worker_deps,
             router_invoker=tier1_invoker,
             synthesizer_invoker=tier2_synth,
             critic_invoker=tier2_critic,

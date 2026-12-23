@@ -105,7 +105,7 @@ class GeminiVisionOCRBackend:
         self,
         api_key: str,
         *,
-        model: str = "gemini-2.5-flash",
+        model: str = "gemini-3.5-flash-lite",
         client: httpx.AsyncClient | None = None,
     ) -> None:
         self._api_key = api_key

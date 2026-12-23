@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from qdrant_client import AsyncQdrantClient
 
 from src.api.dependencies import AppContainer
-from src.api.routes import health
+from src.api.routes import chart, forensic, health, sectors
 from src.core.config import Settings, get_settings
 from src.core.database import DatabaseManager, create_redis_client
 from src.core.tracing import VestoTracer
@@ -172,6 +172,9 @@ def create_app(
         )
 
     app.include_router(health.router)
+    app.include_router(sectors.router)
+    app.include_router(chart.router)
+    app.include_router(forensic.router)
     return app
 
 

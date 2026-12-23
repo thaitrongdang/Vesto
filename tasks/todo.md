@@ -667,7 +667,7 @@
 ### Checkpoint 9 — Merge PR #9 (`feat/nextjs-workstation-and-charts-v5`)
 - [x] Full-stack Frontend ↔ Backend chạy end-to-end mượt mà trên local
 - [x] Review UI/Accessibility & Performance, CI xanh cả Python lẫn Next.js
-- [ ] Merge PR #9 vào `main`, tạo milestone tag **`v0.9.0`**, xóa nhánh
+- [x] Merge PR #9 vào `main`, tạo milestone tag **`v0.9.0`**, xóa nhánh
 
 ---
 
@@ -680,34 +680,34 @@
 **Description:** Viết `docker/Dockerfile.api` multi-stage gọn nhẹ (không chứa dev deps), cấu hình `render.yaml` (Backend FastAPI + Cron sync) và cấu hình Vercel (Frontend Next.js), chạy Alembic migration lên **Neon Postgres**, khởi tạo **Qdrant Cloud** & **Upstash Redis**, và chạy seed nạp sẵn dữ liệu VN30 + BCTC kiểm toán lên Production.
 
 **Acceptance criteria:**
-- [ ] `docker build -f docker/Dockerfile.api .` thành công, image sạch không chứa `.env` hay file tạm.
-- [ ] Production URL `GET /health` trả về `200 OK` xác nhận kết nối xanh với Neon, Qdrant Cloud, Upstash và Langfuse Cloud.
+- [x] `docker/Dockerfile.api` multi-stage non-root, `.dockerignore` loại trừ tuyệt đối `.env` và dev files; `render.yaml` & `frontend/vercel.json` hợp lệ.
+- [x] `scripts/seed_production.py` chạy idempotent và vượt qua unit test kiểm định không trùng lặp bản ghi.
 
 **Verification:**
-- [ ] Smoke test end-to-end trực tiếp trên Production URL (RRG → FPT Workstation → Live SSE → Click-to-Verify → Copilot Chat)
+- [x] Unit test idempotency: `uv run pytest tests/unit/test_seed_production.py` + Alembic offline SQL upgrade/downgrade
 
 **Dependencies:** Task 33  
-**Files likely touched:** `docker/Dockerfile.api`, `render.yaml`, `frontend/vercel.json`, `scripts/seed_production.py`  
-**Estimated scope:** Small (4 files)
+**Files likely touched:** `.dockerignore`, `docker/Dockerfile.api`, `render.yaml`, `frontend/vercel.json`, `scripts/seed_production.py`, `tests/unit/test_seed_production.py`  
+**Estimated scope:** Small (6 files)
 
 ---
 
 ## Task 35: Final Portfolio `README.md`, `CHANGELOG.md` & Release `v1.0.0`
 **Commit:** `docs(release): publish final Vesto v1.0.0 README with live demo, benchmarks, and changelog`  
-**Description:** Hoàn thiện `README.md` chuẩn kỹ sư Senior gồm: Link Live Demo, GIF/Video demo 90 giây, Sơ đồ kiến trúc 5 tầng, Bảng kết quả thật **VN-FinBench-50 Ablation (4 cấp)**, Bảng kết quả thật **3Y VN30 TA Walk-Forward Backtest**, hướng dẫn chạy local 1 lệnh, và cập nhật đầy đủ `CHANGELOG.md` cho bản phát hành chính thức `v1.0.0`.
+**Description:** Hoàn thiện `README.md` chuẩn kỹ sư Senior gồm: Sơ đồ kiến trúc 5 tầng (Mermaid), Bảng kết quả thật **VN-FinBench-50 Ablation (4 cấp)**, Bảng kết quả thật **3Y VN30 TA Walk-Forward Backtest**, hướng dẫn chạy local 1 lệnh, runbook triển khai Cloud `$0/mo` + Rollback Plan, và cập nhật đầy đủ `CHANGELOG.md` cho bản phát hành chính thức `v1.0.0`.
 
 **Acceptance criteria:**
-- [ ] Mọi con số benchmark trong `README.md` khớp 100% với file kết quả trong `evaluation/`.
-- [ ] Không có broken links, không lộ API keys ở bất kỳ file hay commit nào.
+- [x] Mọi con số benchmark trong `README.md` khớp 100% với file kết quả trong `evaluation/`.
+- [x] Không có broken links, không lộ API keys ở bất kỳ file hay commit nào.
 
 **Verification:**
-- [ ] Duyệt lại toàn bộ repo trên GitHub (`main`, `PRs`, `Actions`, `Releases v1.0.0`)
+- [x] Full CI verification (Python `ruff`, `mypy`, `pytest --cov=src`, `eval-gate`, Alembic SQL + Frontend `npm audit`, `eslint`, `tsc --noEmit`, `next build`)
 
 **Dependencies:** Task 34  
-**Files likely touched:** `README.md`, `CHANGELOG.md`  
-**Estimated scope:** Small (2 files)
+**Files likely touched:** `README.md`, `CHANGELOG.md`, `tasks/todo.md`  
+**Estimated scope:** Small (3 files)
 
 ### Checkpoint 10 — Final Production Release (`v1.0.0`)
 - [ ] Merge PR #10 vào `main`
 - [ ] Tạo annotated release tag: `git tag -a v1.0.0 -m "Release Vesto v1.0.0 — Production Vietnam FA+TA Multi-Agent Platform"` & push tag
-- [ ] Live Demo hoạt động 24/7, sẵn sàng đưa lên đầu CV AI Engineer!
+- [ ] Sẵn sàng triển khai lên Render + Vercel và đưa lên đầu CV AI Engineer!

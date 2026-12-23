@@ -1,0 +1,38 @@
+name: VN-FinBench-50 Eval Gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  eval-gate:
+    name: VN-FinBench-50 4-Tier Ablation Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv & Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install frozen dependencies
+        run: uv sync --frozen --all-groups
+
+      - name: Validate VN-FinBench-50 dataset & ablation metrics
+        run: uv run pytest tests/unit/test_benchmark_dataset.py tests/unit/test_ablation_metrics.py
+
+      - name: Run 4-Tier Ablation & enforce production thresholds
+        run: >-
+          uv run python -m evaluation.run_ablation
+          --dataset evaluation/datasets/vn_finbench_50.json
+          --assert-thresholds

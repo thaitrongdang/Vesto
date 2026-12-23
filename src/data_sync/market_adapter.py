@@ -28,11 +28,11 @@ SIMPLIZE_SUMMARY_URL = "https://api.simplize.vn/api/company/summary/{ticker}"
 FINANCIAL_SECTOR_KEYWORDS = (
     "ngân hàng",
     "bảo hiểm",
-    "dịch vụ tài chính",
+    "tài chính",
     "chứng khoán",
     "bank",
     "insurance",
-    "financial services",
+    "financial",
 )
 
 BOARD_NORMALIZATION = {
@@ -272,6 +272,7 @@ class VietnamMarketAdapter:
         sector = str(
             data.get("bcEconomicSectorName") or data.get("industryActivity") or "Chưa phân loại"
         )
+        industry_detail = data.get("industryActivity")
         raw_exchange = str(data.get("stockExchange") or "HOSE").upper()
 
         return CompanyInfo(
@@ -279,8 +280,10 @@ class VietnamMarketAdapter:
             exchange=BOARD_NORMALIZATION.get(raw_exchange, raw_exchange),
             name=str(data.get("nameVi") or data.get("name") or clean_ticker),
             icb_sector=sector,
-            industry_detail=data.get("industryActivity"),
-            is_financial_sector=is_financial_sector_name(sector),
+            industry_detail=industry_detail,
+            is_financial_sector=(
+                is_financial_sector_name(sector) or is_financial_sector_name(industry_detail)
+            ),
             default_peer_ticker=DEFAULT_PEERS.get(clean_ticker),
         )
 

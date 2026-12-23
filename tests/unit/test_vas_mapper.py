@@ -121,6 +121,11 @@ def test_strategy_selector_guards_banks_from_non_financial_formulas() -> None:
     bank_by_name = select_financial_strategy(is_financial_sector=False, icb_sector="Ngân hàng TMCP")
     assert isinstance(bank_by_name, BankVASStrategy)
 
+    bank_by_broad_sector = select_financial_strategy(
+        is_financial_sector=False, icb_sector="Tài chính"
+    )
+    assert isinstance(bank_by_broad_sector, BankVASStrategy)
+
     dummy_raw = RawVASPeriodData(ticker="VCB", fiscal_year=2025, fiscal_period="FY")
     result = bank_by_flag.evaluate(map_raw_vas_statement(dummy_raw))
     assert result.is_supported is False

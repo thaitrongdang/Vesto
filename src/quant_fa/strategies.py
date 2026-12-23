@@ -6,6 +6,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable
 
 from src.data_sync.market_adapter import is_financial_sector_name
+from src.quant_fa.ratio_calculator import calculate_vas_ratios
 from src.quant_fa.schemas import (
     ComputedVASRatios,
     FinancialAnalysisResult,
@@ -39,17 +40,14 @@ class NonFinancialVASStrategy(FinancialAnalysisStrategy):
     name = "NonFinancialVASStrategy"
 
     def __init__(self, calculator: RatioCalculatorFn | None = None) -> None:
-        self._calculator = calculator
+        self._calculator: RatioCalculatorFn = calculator or calculate_vas_ratios
 
     def evaluate(
         self,
         current: NormalizedVASStatement,
         previous: NormalizedVASStatement | None = None,
     ) -> FinancialAnalysisResult:
-        ratios: ComputedVASRatios | None = None
-        red_flags: list[RedFlag] = []
-        if self._calculator is not None:
-            ratios, red_flags = self._calculator(current, previous)
+        ratios, red_flags = self._calculator(current, previous)
         return FinancialAnalysisResult(
             ticker=current.ticker,
             fiscal_year=current.fiscal_year,

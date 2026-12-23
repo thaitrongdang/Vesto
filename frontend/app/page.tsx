@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { HeaderBar } from "@/components/HeaderBar";
 import { SectorRRGTab } from "@/components/SectorRRGTab";
+import { WorkstationTab } from "@/components/WorkstationTab";
 import {
   fetchHealth,
   fetchScreener,
@@ -17,6 +18,7 @@ import type {
   HealthResponse,
   ScreenerItem,
   SectorRRGItem,
+  SSECriticAuditEvent,
 } from "@/lib/types";
 
 export default function HomePage() {
@@ -37,6 +39,8 @@ export default function HomePage() {
     FALLBACK_SCREENER.items
   );
   const [isInitialLoading, setIsInitialLoading] = useState<boolean>(true);
+  const [latestCriticAudit, setLatestCriticAudit] =
+    useState<SSECriticAuditEvent | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -110,13 +114,18 @@ export default function HomePage() {
           />
         )}
 
-        {activeTab !== "rrg" && (
+        {activeTab === "workstation" && (
+          <WorkstationTab
+            ticker={selectedTicker}
+            isLiveBackend={isLiveBackend}
+            onLatestCriticAudit={setLatestCriticAudit}
+          />
+        )}
+
+        {(activeTab === "forensic" || activeTab === "benchmarks") && (
           <div className="rounded border border-borderSubtle bg-surface p-6 text-xs text-inkSecondary">
-            Đang hoàn thiện không gian phân tích cho mã{" "}
-            <span className="font-mono font-semibold text-inkPrimary">
-              {selectedTicker}
-            </span>
-            .
+            {latestCriticAudit ? `Audit mới nhất: ${latestCriticAudit.job_id} — ` : ""}
+            Tab {activeTab} đang được xây dựng ở Task 33.
           </div>
         )}
       </main>

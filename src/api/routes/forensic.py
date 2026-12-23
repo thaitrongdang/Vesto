@@ -11,7 +11,7 @@ from src.api.dependencies import ContainerDep
 from src.api.schemas import TICKER_PATH_PATTERN
 from src.forensic.peer_compare import PeerComparisonError, compare_peers_from_db
 from src.forensic.schemas import PeerComparisonReport, YoYDiffReport
-from src.forensic.yoy_diff import ForensicYoYDiffEngine
+from src.forensic.yoy_diff import ForensicYoYDiffEngine, InvalidDiffPeriodError
 
 router = APIRouter(prefix="/api/v1/forensic", tags=["forensic"])
 
@@ -24,9 +24,8 @@ async def get_forensic_yoy_diff(
     ticker: Annotated[str, Path(pattern=TICKER_PATH_PATTERN)],
     base_year: Annotated[int, Query(ge=2015, le=2035)] = 2024,
     compare_year: Annotated[int, Query(ge=2016, le=2036)] = 2025,
-    force_refresh: bool = False,
 ) -> YoYDiffReport:
-    """Return cached or freshly aligned semantic YoY footnote diff between two fiscal years."""
+    """Return cached or lazily aligned semantic YoY footnote diff (GET never forces recompute)."""
     if compare_year <= base_year:
         raise HTTPException(
             status_code=422,
@@ -39,10 +38,10 @@ async def get_forensic_yoy_diff(
             ticker=ticker.strip().upper(),
             base_year=base_year,
             compare_year=compare_year,
-            force_refresh=force_refresh,
+            force_refresh=False,
         )
         return report
-    except ValueError as exc:
+    except InvalidDiffPeriodError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 

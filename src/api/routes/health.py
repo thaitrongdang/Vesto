@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import date, datetime
 from typing import Literal
 
@@ -59,7 +60,8 @@ async def get_health(container: ContainerDep) -> HealthResponse:
     qdrant_status: ServiceStatus = "disabled"
     if container.qdrant is not None:
         try:
-            await container.qdrant.get_collections()
+            async with asyncio.timeout(3.0):
+                await container.qdrant.get_collections()
             qdrant_status = "ok"
         except Exception:
             logger.warning("health_qdrant_probe_failed", exc_info=True)
@@ -68,7 +70,8 @@ async def get_health(container: ContainerDep) -> HealthResponse:
     redis_status: ServiceStatus = "disabled"
     if container.redis is not None:
         try:
-            pong = await container.redis.ping()
+            async with asyncio.timeout(3.0):
+                pong = await container.redis.ping()
             redis_status = "ok" if pong else "error"
         except Exception:
             logger.warning("health_redis_probe_failed", exc_info=True)

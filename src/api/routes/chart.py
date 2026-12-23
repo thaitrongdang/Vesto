@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Annotated, cast
 
 import polars as pl
 from fastapi import APIRouter, HTTPException, Path, Query, Response
+from pydantic import ValidationError
 from sqlalchemy import func, select
 
 from src.api.dependencies import ContainerDep, cache_get_json, cache_set_json
@@ -25,6 +27,7 @@ router = APIRouter(prefix="/api/v1", tags=["chart"])
 
 CHART_CACHE_TTL_SECONDS = 300
 MIN_OHLCV_BARS_REQUIRED = 60
+MAX_OHLCV_BARS_FETCH = 800
 
 
 def _resample_weekly_candles(bars: list[OHLCVBar]) -> list[ChartCandlePoint]:
@@ -77,21 +80,27 @@ async def get_chart_payload(
 
     cached = await cache_get_json(container.redis, cache_key)
     if cached is not None:
-        response.headers["X-Cache"] = "HIT"
-        return ChartPayloadResponse.model_validate(cached)
+        try:
+            validated = ChartPayloadResponse.model_validate(cached)
+            response.headers["X-Cache"] = "HIT"
+            return validated
+        except ValidationError:
+            pass
 
     async with container.db.session() as session:
-        ohlcv_rows = (
+        ohlcv_desc = (
             (
                 await session.execute(
                     select(OHLCVDaily)
                     .where(OHLCVDaily.ticker == clean_ticker)
-                    .order_by(OHLCVDaily.trade_date.asc())
+                    .order_by(OHLCVDaily.trade_date.desc())
+                    .limit(MAX_OHLCV_BARS_FETCH)
                 )
             )
             .scalars()
             .all()
         )
+        ohlcv_rows = list(reversed(ohlcv_desc))
         if not ohlcv_rows:
             raise HTTPException(
                 status_code=404,
@@ -166,7 +175,8 @@ async def get_chart_payload(
             red_flags=[RedFlag.model_validate(rf) for rf in (latest_snap.red_flags or [])],
         )
 
-    ta_report = run_technical_analysis(
+    ta_report = await asyncio.to_thread(
+        run_technical_analysis,
         clean_ticker,
         bars,
         sector_quadrant=sector_quadrant,
@@ -174,7 +184,7 @@ async def get_chart_payload(
     )
 
     candles = (
-        _resample_weekly_candles(bars)
+        await asyncio.to_thread(_resample_weekly_candles, bars)
         if tf == "1W"
         else [
             ChartCandlePoint(

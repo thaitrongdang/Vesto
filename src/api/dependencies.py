@@ -1,7 +1,8 @@
-"""Dependency injection container and resilient Redis JSON cache helpers for FastAPI."""
+"""Dependency injection container, optional API-key auth, Redis rate limiting & JSON cache helpers."""
 
 from __future__ import annotations
 
+import hmac
 import json
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -9,7 +10,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 import structlog
-from fastapi import Depends, Request
+from fastapi import Depends, HTTPException, Request
 
 from src.core.config import Settings
 from src.core.database import DatabaseManager
@@ -42,6 +43,58 @@ def get_container(request: Request) -> AppContainer:
 
 
 ContainerDep = Annotated[AppContainer, Depends(get_container)]
+
+
+async def verify_api_access(request: Request, container: ContainerDep) -> None:
+    """Enforce constant-time Bearer / X-API-Key authentication whenever `API_ACCESS_KEY` is set."""
+    expected_secret = container.settings.api_access_key
+    if expected_secret is None:
+        return
+
+    expected = expected_secret.get_secret_value().strip()
+    if not expected:
+        return
+
+    provided = (request.headers.get("X-API-Key") or "").strip()
+    if not provided:
+        auth_header = (request.headers.get("Authorization") or "").strip()
+        if auth_header.lower().startswith("bearer "):
+            provided = auth_header[7:].strip()
+
+    if not provided or not hmac.compare_digest(provided, expected):
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required: supply valid X-API-Key or Bearer token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
+async def enforce_rate_limit(request: Request, container: ContainerDep) -> None:
+    """Apply Redis-backed per-IP fixed-window rate limiting on expensive LLM/upload routes."""
+    if container.redis is None:
+        return
+
+    limit = container.settings.rate_limit_per_minute
+    client_ip = request.client.host if request.client else "unknown"
+    bucket = f"vesto:rl:{request.url.path}:{client_ip}"
+    try:
+        current = int(await container.redis.incr(bucket))
+        if current == 1:
+            await container.redis.expire(bucket, 60)
+        if current > limit:
+            raise HTTPException(
+                status_code=429,
+                detail="Rate limit exceeded. Please retry in 60 seconds.",
+                headers={"Retry-After": "60"},
+            )
+    except HTTPException:
+        raise
+    except Exception:
+        logger.debug("redis_rate_limit_skipped", bucket=bucket, exc_info=True)
+
+
+AuthDep = Annotated[None, Depends(verify_api_access)]
+RateLimitDep = Annotated[None, Depends(enforce_rate_limit)]
 
 
 async def cache_get_json(redis_client: Any | None, key: str) -> Any | None:

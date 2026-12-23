@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Response
+from pydantic import ValidationError
 from sqlalchemy import func, select
 
 from src.api.dependencies import ContainerDep, cache_get_json, cache_set_json
@@ -30,8 +31,12 @@ async def get_sectors_rrg(
     """Return latest Relative Rotation Graph (JdK RS-Ratio/Momentum + 5W trail) per ICB sector."""
     cached = await cache_get_json(container.redis, RRG_CACHE_KEY)
     if cached is not None:
-        response.headers["X-Cache"] = "HIT"
-        return SectorRRGListResponse.model_validate(cached)
+        try:
+            validated = SectorRRGListResponse.model_validate(cached)
+            response.headers["X-Cache"] = "HIT"
+            return validated
+        except ValidationError:
+            pass
 
     async with container.db.session() as session:
         latest_date = (
@@ -89,13 +94,16 @@ async def get_screener(
     clean_sector = sector.strip() if sector and sector.strip() else None
 
     async with container.db.session() as session:
+        count_stmt = select(func.count(Company.ticker))
         company_stmt = select(Company).order_by(Company.ticker.asc())
         if clean_sector is not None:
+            count_stmt = count_stmt.where(Company.icb_sector == clean_sector)
             company_stmt = company_stmt.where(Company.icb_sector == clean_sector)
-        companies = (await session.execute(company_stmt)).scalars().all()
 
-        total = len(companies)
-        page_companies = companies[offset : offset + limit]
+        total = int((await session.execute(count_stmt)).scalar_one() or 0)
+        page_companies = (
+            (await session.execute(company_stmt.offset(offset).limit(limit))).scalars().all()
+        )
         page_tickers = [c.ticker for c in page_companies]
 
         latest_rrg_date = (
@@ -144,9 +152,7 @@ async def get_screener(
             else {}
         )
         red_flags = (
-            latest_snap.red_flags
-            if latest_snap and isinstance(latest_snap.red_flags, list)
-            else []
+            latest_snap.red_flags if latest_snap and isinstance(latest_snap.red_flags, list) else []
         )
         items.append(
             ScreenerItemResponse(

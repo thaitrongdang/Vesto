@@ -1,6 +1,6 @@
 [project]
 name = "vesto"
-version = "0.1.0-alpha.0"
+version = "1.0.0"
 description = "Vesto — Top-Down Sector Rotation, Multi-Agent Financial Due Diligence (FA) & Deterministic Cycle/Ichimoku/VSA Intelligence (TA) for the Vietnam Stock Market"
 readme = "README.md"
 requires-python = ">=3.11,<3.13"

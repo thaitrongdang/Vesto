@@ -1,0 +1,85 @@
+# Render Blueprint — Zero-Cost Production Infrastructure for Vesto Backend
+# Region: singapore (lowest latency to Vietnam HOSE / HNX users)
+
+services:
+  - type: web
+    name: vesto-api
+    runtime: docker
+    dockerfilePath: ./docker/Dockerfile.api
+    dockerContext: .
+    region: singapore
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_VERSION
+        value: "1.0.0"
+      - key: DEBUG
+        value: "false"
+      - key: LOG_LEVEL
+        value: INFO
+      - key: ENABLE_SCHEDULER
+        value: "false"
+      - key: TIER1_LLM_PROVIDER
+        value: gemini
+      - key: TIER1_LLM_MODEL
+        value: gemini-2.5-flash
+      - key: TIER2_LLM_PROVIDER
+        value: openai
+      - key: TIER2_LLM_MODEL
+        value: gpt-4o
+      - key: EMBEDDING_PROVIDER
+        value: openai
+      - key: EMBEDDING_MODEL
+        value: text-embedding-3-small
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "30"
+      # Managed Secrets — populate once in Render Dashboard (never commit)
+      - key: POSTGRES_URL
+        sync: false
+      - key: QDRANT_URL
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: COHERE_API_KEY
+        sync: false
+      - key: LANGFUSE_PUBLIC_KEY
+        sync: false
+      - key: LANGFUSE_SECRET_KEY
+        sync: false
+      - key: LANGFUSE_HOST
+        value: https://cloud.langfuse.com
+      - key: CORS_ORIGINS
+        sync: false
+      - key: API_ACCESS_KEY
+        sync: false
+
+  # Scheduled daily sync at 15:30 Mon-Fri Asia/Ho_Chi_Minh (08:30 UTC) right after HOSE ATC close
+  - type: cron
+    name: vesto-daily-hose-sync
+    runtime: docker
+    dockerfilePath: ./docker/Dockerfile.api
+    dockerContext: .
+    region: singapore
+    plan: free
+    schedule: "30 8 * * 1-5"
+    dockerCommand: python scripts/seed_production.py --mode daily
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: POSTGRES_URL
+        sync: false
+      - key: QDRANT_URL
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false

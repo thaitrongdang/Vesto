@@ -1,0 +1,32 @@
+# Git & local dev environments
+.git/
+.gitignore
+.venv/
+.env
+.env.*
+!.env.example
+
+# Frontend (deployed separately on Vercel)
+frontend/
+
+# Documentation, learning notes & test artifacts
+docs/
+tasks/
+Learning/
+tests/
+data/raw/*
+!data/raw/.gitkeep
+docker/volumes/
+
+# Python caches & coverage
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+.DS_Store

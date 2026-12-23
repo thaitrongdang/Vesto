@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **PR #9 (`feat/nextjs-workstation-and-charts-v5`) — Phase 7 Next.js 14 Interactive Workstation & TradingView Lightweight Charts v5:**
+  - Scaffolded security-patched Next.js `14.2.35` App Router frontend (`TypeScript strict`, `TailwindCSS`, WAI-ARIA `tablist` navigation, semantic financial terminal tokens, React `ErrorBoundary`, and typed REST/SSE client in `frontend/lib/api.ts`).
+  - Built **Tab 1 (`SectorRRGTab`)** featuring an interactive SVG JdK Relative Rotation Graph (4 quadrants + 5-week sector trails + `% > MA50` breadth) directly linked to a searchable VN30/HOSE quantitative screener with VAS Bank (`TT49`) indicators and 1-click transition to Tab 2.
+  - Built **Tab 2 (`WorkstationTab`)** featuring multi-pane **TradingView Lightweight Charts v5 (`5.4.0`)** (Candlesticks, Ichimoku 9/26/52, VSA & confirmed Pivot markers, deterministic ATR Entry/SL/TP1/TP2 price lines, dedicated Volume & RSI(14) panes, `1D`/`1W` switch, leak-free `ResizeObserver` cleanup), **Live SSE LangGraph Visualizer**, zero-XSS React Markdown Memo + multi-turn **Copilot Chat** (`thread_id`), side-by-side **Click-to-Verify BCTC Viewer** (with PDF A4 bounding-box minimap), and **BYOD PDF Upload Modal**.
+  - Built **Tab 3 (`ForensicTab`)** displaying the 2-Stage Critic audit log, filterable FY2024 vs FY2025 YoY BCTC footnote diffs, and deterministic ICB Peer Comparison matrix (including live VAS Bank vs Non-Financial guardrail demo).
+  - Built **Tab 4 (`BenchmarkTab`)** rendering real `VN-FinBench-50` 4-tier ablation metrics (`96.28%` Faithfulness, `100.00%` Exact-Match, `CI EVAL GATE: PASSED`) and the 3-Year VN30 Walk-Forward TA Backtest dual SVG equity curve (`MaxDD -14.72% vs VN-Index -18.11%`).
+  - Added `frontend-quality` job (`npm ci`, `eslint`, `tsc --noEmit`, `next build`) to `.github/workflows/ci.yml`.
+
+## [0.6.0] - 2026-12-23
+
+### Added
 - **PR #8 (`eval/vn-finbench-50-and-ta-backtest`) — Phase 6 Dual Evaluation (`VN-FinBench-50` Ablation + 3Y VN30 TA Walk-Forward Backtest & CI Eval Gate):**
   - Curated open `VN-FinBench-50` dataset (`evaluation/datasets/vn_finbench_50.json`) grounded in live FY2024–FY2025 audited VN30 statements (`FPT`, `HPG`, `MWG`, `VNM`, `PNJ`: 15 table lookup, 15 VAS ratios/YoY, 12 footnote risks, 8 unanswerable traps) validated by Pydantic v2 schemas.
   - Built 4-tier RAG Ablation Runner (`evaluation/run_ablation.py`, `evaluation/metrics.py`) proving progression from Naive RAG (`60.82%` Faithfulness, `40.56%` Exact-Match, `0%` Refusal) to Full Vesto (`96.28%` Faithfulness, `100.00%` Exact-Match, `90.48%` Context Recall, `100.00%` Unanswerable Refusal, `4` Stage 1 catches) and enforced via `.github/workflows/eval-gate.yml` (`--assert-thresholds`).

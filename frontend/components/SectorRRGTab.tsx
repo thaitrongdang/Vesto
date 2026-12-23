@@ -333,9 +333,17 @@ export function SectorRRGTab({
                       strokeWidth={2}
                     />
                     <text
-                      x={headX + (headX > SVG_W - 140 ? -10 : 10)}
-                      y={headY - 8}
-                      textAnchor={headX > SVG_W - 140 ? "end" : "start"}
+                      x={
+                        headX < cx
+                          ? headX - 10
+                          : headX > SVG_W - 150
+                            ? headX - 10
+                            : headX + 10
+                      }
+                      y={sec.rs_momentum >= 102.3 ? headY - 10 : headY + 14}
+                      textAnchor={
+                        headX < cx || headX > SVG_W - 150 ? "end" : "start"
+                      }
                       className="fill-inkPrimary text-[10.5px] font-semibold"
                     >
                       {sec.icb_sector}

@@ -475,8 +475,8 @@ export function WorkstationTab({
       />
 
       {/* Split View: Memo + Copilot Chat (Left) & Click-to-Verify BCTC Viewer (Right) */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-7">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+        <div className="md:col-span-7">
           <MemoAndChatPane
             ticker={ticker}
             threadId={threadId}
@@ -488,7 +488,7 @@ export function WorkstationTab({
             onSendChat={handleSendChat}
           />
         </div>
-        <div className="lg:col-span-5">
+        <div className="md:col-span-5">
           <FilingViewerPane
             chunk={activeChunk}
             isLoading={isChunkLoading}

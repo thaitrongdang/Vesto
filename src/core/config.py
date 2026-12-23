@@ -56,9 +56,19 @@ class Settings(BaseSettings):
     langfuse_secret_key: SecretStr | None = Field(default=None)
     langfuse_host: str = Field(default="https://cloud.langfuse.com")
 
-    # Market data sync
+    # Market data sync & API security
     enable_scheduler: bool = Field(default=False)
     vnstock_default_source: VnstockSource = Field(default="VCI")
+    cors_origins: str = Field(default="http://localhost:3000,http://127.0.0.1:3000")
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        """Parse comma-separated CORS allowlist, rejecting unsafe wildcards."""
+        return [
+            origin.strip()
+            for origin in self.cors_origins.split(",")
+            if origin.strip() and origin.strip() != "*"
+        ]
 
     @property
     def is_sqlite(self) -> bool:

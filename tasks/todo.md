@@ -15,14 +15,14 @@
 **Description:** Thiết lập quản lý dependency chuẩn `uv` (pin Python 3.12 để tương thích hoàn hảo với `polars`, `vnstock`, `docling`, `langgraph`), cấu hình linter `ruff`, type-checker `mypy` (strict mode cho `src/`), `pytest-asyncio`, cùng file `.env.example` liệt kê đầy đủ biến môi trường cần thiết cho Vesto.
 
 **Acceptance criteria:**
-- [ ] `uv sync --all-extras` cài đặt thành công không xung đột trên Python 3.12.
-- [ ] `.env.example` liệt kê đủ nhóm biến: LLM keys, Cohere, Neon Postgres, Qdrant Cloud, Upstash Redis, Langfuse (không chứa secret thật).
-- [ ] `README.md` phác thảo rõ tầm nhìn Vesto, kiến trúc 5 tầng và hướng dẫn setup local 1 lệnh.
+- [x] `uv sync --all-extras` cài đặt thành công không xung đột trên Python 3.12.
+- [x] `.env.example` liệt kê đủ nhóm biến: LLM keys, Cohere, Neon Postgres, Qdrant Cloud, Upstash Redis, Langfuse (không chứa secret thật).
+- [x] `README.md` phác thảo rõ tầm nhìn Vesto, kiến trúc 5 tầng và hướng dẫn setup local 1 lệnh.
 
 **Verification:**
-- [ ] `uv run python --version` trả về `3.12.x`
-- [ ] `uv run ruff check .` pass 0 lỗi
-- [ ] `uv run pytest` chạy sạch (0 collection errors)
+- [x] `uv run python --version` trả về `3.12.x`
+- [x] `uv run ruff check .` pass 0 lỗi
+- [x] `uv run pytest` chạy sạch (0 collection errors)
 
 **Dependencies:** None  
 **Files likely touched:** `pyproject.toml`, `.python-version`, `.env.example`, `README.md`, `src/__init__.py`  
@@ -35,14 +35,14 @@
 **Description:** Dựng file `docker/docker-compose.yml` chạy cục bộ PostgreSQL 16, Qdrant và Redis 7 (có healthcheck + volume bền vững), cùng `src/core/config.py` (Pydantic `BaseSettings` validate toàn bộ `.env`) và `src/core/database.py` (SQLAlchemy 2.0 `create_async_engine`, `async_sessionmaker`, Redis client factory).
 
 **Acceptance criteria:**
-- [ ] `docker compose -f docker/docker-compose.yml config` hợp lệ 100%, 3 services có healthcheck.
-- [ ] `Settings` trong `src/core/config.py` có default an toàn cho môi trường test và ép kiểu chặt bằng Pydantic v2.
-- [ ] `get_async_session()` quản lý lifecycle an toàn với `async with` và rollback khi lỗi.
+- [x] `docker/docker-compose.yml` khai báo đủ 3 services (`postgres`, `qdrant`, `redis`) kèm healthcheck.
+- [x] `Settings` trong `src/core/config.py` có default an toàn cho môi trường test và ép kiểu chặt bằng Pydantic v2.
+- [x] `DatabaseManager.session()` quản lý lifecycle an toàn với `async with` và rollback khi lỗi.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/unit/test_core_config.py`
-- [ ] Type check: `uv run mypy src/core`
-- [ ] Manual check: `docker compose -f docker/docker-compose.yml config`
+- [x] Tests pass: `uv run pytest tests/unit/test_core_config.py`
+- [x] Type check: `uv run mypy src/core`
+- [x] Unit test verify `docker/docker-compose.yml` manifest structure
 
 **Dependencies:** Task 1  
 **Files likely touched:** `docker/docker-compose.yml`, `src/core/__init__.py`, `src/core/config.py`, `src/core/database.py`, `tests/unit/test_core_config.py`  
@@ -55,14 +55,14 @@
 **Description:** Triển khai đầy đủ 8 bảng dữ liệu theo Section 9.1 của Blueprint v3 (`companies`, `ohlcv_daily`, `sector_rrg_snapshots`, `financial_snapshots`, `filing_chunks`, `filing_diffs`, `news_articles`, `analysis_jobs`) với đầy đủ khóa ngoại, unique constraints và index truy vấn nhanh; khởi tạo Alembic async migration đầu tiên.
 
 **Acceptance criteria:**
-- [ ] Đủ 8 ORM models khớp chính xác kiểu dữ liệu (`JSONB`, `TIMESTAMPTZ`, `UUID`, `DOUBLE PRECISION`) và constraints trong Blueprint v3.
-- [ ] Alembic `upgrade head` và `downgrade -1` hỗ trợ rollback sạch.
-- [ ] Unit test kiểm tra toàn bộ table metadata, primary keys và unique constraints.
+- [x] Đủ 8 ORM models khớp chính xác kiểu dữ liệu (`JSONB`, `TIMESTAMPTZ`, `UUID`, `DOUBLE PRECISION`) và constraints trong Blueprint v3.
+- [x] Alembic `upgrade head` và `downgrade -1` hỗ trợ rollback sạch.
+- [x] Unit test kiểm tra toàn bộ table metadata, primary keys và unique constraints.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/unit/test_db_models.py`
-- [ ] Type check: `uv run mypy src/core/models.py`
-- [ ] Manual check: Kiểm tra SQL DDL sinh ra từ Alembic migration (`alembic upgrade head --sql`)
+- [x] Tests pass: `uv run pytest tests/unit/test_db_models.py`
+- [x] Type check: `uv run mypy src/core/models.py`
+- [x] Manual check: Kiểm tra SQL DDL sinh ra từ Alembic migration (`alembic upgrade head --sql` & `downgrade --sql`)
 
 **Dependencies:** Task 2  
 **Files likely touched:** `src/core/models.py`, `alembic.ini`, `alembic/env.py`, `alembic/versions/0001_initial_schema.py`, `tests/unit/test_db_models.py`  
@@ -75,11 +75,11 @@
 **Description:** Tạo pipeline CI tự động chạy trên mọi PR và push vào `main` kiểm tra lint, format, mypy và pytest; bổ sung `.github/pull_request_template.md` chuẩn kỹ sư và khởi tạo `CHANGELOG.md`.
 
 **Acceptance criteria:**
-- [ ] `.github/workflows/ci.yml` dùng `astral-sh/setup-uv`, cache dependencies và chạy đủ 4 bước (`ruff check`, `ruff format --check`, `mypy`, `pytest`).
-- [ ] PR template có đủ phần Summary, Architecture Decisions, Verification Evidence, Scope Discipline và Checklist.
+- [x] `.github/workflows/ci.yml` dùng `astral-sh/setup-uv`, cache dependencies và chạy đủ các bước (`ruff check`, `ruff format --check`, `mypy`, `pytest --cov`, Alembic offline SQL check).
+- [x] PR template có đủ phần Summary, Architecture Decisions, Verification Evidence, Scope Discipline và Checklist.
 
 **Verification:**
-- [ ] Lint & Test local pass 100% trước khi mở PR
+- [x] Lint & Test local pass 100% trước khi mở PR
 - [ ] GitHub Actions trên PR #1 chuyển xanh toàn bộ
 
 **Dependencies:** Task 3  

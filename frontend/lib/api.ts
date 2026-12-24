@@ -20,6 +20,12 @@ const RAW_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 export const API_BASE_URL = RAW_BASE_URL.replace(/\/+$/, "");
 
+export const IS_REMOTE_BACKEND =
+  !API_BASE_URL.includes("localhost") && !API_BASE_URL.includes("127.0.0.1");
+
+const DEFAULT_TIMEOUT_MS = IS_REMOTE_BACKEND ? 45000 : 8000;
+const HEALTH_TIMEOUT_MS = IS_REMOTE_BACKEND ? 45000 : 4000;
+
 const OPTIONAL_API_KEY = process.env.NEXT_PUBLIC_VESTO_API_KEY ?? "";
 
 function buildHeaders(extra?: Record<string, string>): Record<string, string> {
@@ -52,7 +58,7 @@ async function fetchJson<T>(
   const controller = new AbortController();
   const timeout = setTimeout(
     () => controller.abort(),
-    init?.timeoutMs ?? 8000
+    init?.timeoutMs ?? DEFAULT_TIMEOUT_MS
   );
 
   try {
@@ -89,7 +95,7 @@ async function fetchJson<T>(
 }
 
 export function fetchHealth(): Promise<HealthResponse> {
-  return fetchJson<HealthResponse>("/health", { timeoutMs: 4000 });
+  return fetchJson<HealthResponse>("/health", { timeoutMs: HEALTH_TIMEOUT_MS });
 }
 
 export function fetchSectorsRRG(): Promise<SectorRRGListResponse> {
@@ -116,7 +122,7 @@ export function fetchChartPayload(
   const safeTicker = encodeURIComponent(ticker.trim().toUpperCase());
   return fetchJson<ChartPayloadResponse>(
     `/api/v1/chart/${safeTicker}?tf=${tf}`,
-    { timeoutMs: 12000 }
+    { timeoutMs: IS_REMOTE_BACKEND ? 45000 : 12000 }
   );
 }
 
@@ -140,7 +146,7 @@ export function fetchForensicYoYDiff(
   const safeTicker = encodeURIComponent(ticker.trim().toUpperCase());
   return fetchJson<YoYDiffReport>(
     `/api/v1/forensic/${safeTicker}/diff?base_year=${baseYear}&compare_year=${compareYear}`,
-    { timeoutMs: 15000 }
+    { timeoutMs: IS_REMOTE_BACKEND ? 45000 : 15000 }
   );
 }
 

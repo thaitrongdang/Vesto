@@ -12,6 +12,7 @@ import {
 } from "./LiveAgentGraph";
 import { MemoAndChatPane, type ChatTurn } from "./MemoAndChatPane";
 import {
+  IS_REMOTE_BACKEND,
   fetchChartPayload,
   fetchFilingChunk,
   streamCopilotChat,
@@ -33,12 +34,14 @@ import type {
 interface WorkstationTabProps {
   ticker: string;
   isLiveBackend: boolean;
+  onBackendAlive: () => void;
   onLatestCriticAudit: (audit: SSECriticAuditEvent) => void;
 }
 
 export function WorkstationTab({
   ticker,
   isLiveBackend,
+  onBackendAlive,
   onLatestCriticAudit,
 }: WorkstationTabProps) {
   const [timeframe, setTimeframe] = useState<TimeframeParam>("1D");
@@ -79,7 +82,10 @@ export function WorkstationTab({
     async function loadChart() {
       try {
         const res = await fetchChartPayload(ticker, timeframe);
-        if (mounted) setChartData(res);
+        if (mounted) {
+          setChartData(res);
+          if (!isLiveBackend) onBackendAlive();
+        }
       } catch {
         if (mounted) setChartData(buildFallbackChartPayload(ticker, timeframe));
       }
@@ -89,7 +95,7 @@ export function WorkstationTab({
     return () => {
       mounted = false;
     };
-  }, [ticker, timeframe]);
+  }, [ticker, timeframe, isLiveBackend, onBackendAlive]);
 
   const isChartLoading =
     chartData === null ||
@@ -189,7 +195,7 @@ export function WorkstationTab({
     const controller = new AbortController();
     streamAbortRef.current = controller;
 
-    if (!isLiveBackend) {
+    if (!isLiveBackend && !IS_REMOTE_BACKEND) {
       runDemoPipelineFallback(ticker);
       return;
     }
@@ -210,6 +216,7 @@ export function WorkstationTab({
         },
         {
           onJobStarted: (ev) => {
+            if (!isLiveBackend) onBackendAlive();
             setThreadId(ev.thread_id);
             setPipeline((prev) => ({
               ...prev,
@@ -304,7 +311,7 @@ export function WorkstationTab({
     ]);
     setIsChatStreaming(true);
 
-    if (!isLiveBackend) {
+    if (!isLiveBackend && !IS_REMOTE_BACKEND) {
       setTimeout(() => {
         const citeId =
           ticker === "HPG" ? "HPG_2025_P007_TBL01" : "FPT_2025_P009_TBL01";

@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   Compass,
   Database,
+  Loader2,
+  RefreshCw,
   Scale,
   WifiOff,
 } from "lucide-react";
@@ -21,6 +23,8 @@ interface HeaderBarProps {
   onTickerChange: (ticker: string) => void;
   health: HealthResponse | null;
   isLiveBackend: boolean;
+  isConnecting: boolean;
+  onRetryConnect: () => void;
 }
 
 const NAV_TABS: {
@@ -63,6 +67,8 @@ export function HeaderBar({
   onTickerChange,
   health,
   isLiveBackend,
+  isConnecting,
+  onRetryConnect,
 }: HeaderBarProps) {
   const handleTabKeyDown = (
     e: React.KeyboardEvent<HTMLButtonElement>,
@@ -138,17 +144,31 @@ export function HeaderBar({
                   {health.last_ohlcv_sync_date ?? "Synced"}
                 </span>
               </div>
-            ) : (
+            ) : isConnecting ? (
               <div
-                className="flex items-center gap-1.5 rounded border border-warn/30 bg-warn/10 px-2.5 py-1 text-[11px]"
-                title="FastAPI backend chưa chạy cục bộ — đang hiển thị dữ liệu kiểm toán FY2025 VN30 offline."
+                className="flex items-center gap-1.5 rounded border border-brand/35 bg-brand/10 px-2.5 py-1 text-[11px]"
+                title="Đang đánh thức Render Cloud API (gói Free có thể mất 15-35 giây ở lần mở đầu tiên)..."
+              >
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin text-brand"
+                  aria-hidden="true"
+                />
+                <span className="font-medium text-brand">Đang kết nối API…</span>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={onRetryConnect}
+                className="flex items-center gap-1.5 rounded border border-warn/30 bg-warn/10 px-2.5 py-1 text-[11px] transition-colors hover:bg-warn/20 focus:outline-none focus:ring-2 focus:ring-warn"
+                title="Không thể kết nối Backend API — bấm để kết nối lại."
               >
                 <WifiOff className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
                 <span className="font-medium text-warn">Demo Snapshot</span>
-                <span className="hidden font-mono text-inkSecondary md:inline">
-                  VN30 FY2025
+                <span className="hidden items-center gap-1 font-mono text-inkSecondary md:inline-flex">
+                  <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                  Kết nối lại
                 </span>
-              </div>
+              </button>
             )}
           </div>
         </div>

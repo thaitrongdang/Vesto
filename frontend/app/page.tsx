@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { BenchmarkTab } from "@/components/BenchmarkTab";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ForensicTab } from "@/components/ForensicTab";
@@ -45,19 +45,45 @@ export default function HomePage() {
   const [latestCriticAudit, setLatestCriticAudit] =
     useState<SSECriticAuditEvent | null>(null);
 
-  useEffect(() => {
-    let active = true;
+  const syncMarketData = useCallback(async () => {
+    try {
+      const [healthRes, rrgRes, screenerRes] = await Promise.all([
+        fetchHealth(),
+        fetchSectorsRRG(),
+        fetchScreener({ limit: 50 }),
+      ]);
 
-    async function loadInitialMarketData() {
-      setIsInitialLoading(true);
+      setHealth(healthRes);
+      setIsLiveBackend(true);
+      if (rrgRes.sectors.length > 0) {
+        setSnapshotDate(rrgRes.snapshot_date);
+        setSectors(rrgRes.sectors);
+      }
+      if (screenerRes.items.length > 0) {
+        setScreenerItems(screenerRes.items);
+      }
+    } catch {
+      setIsLiveBackend(false);
+    } finally {
+      setIsInitialLoading(false);
+    }
+  }, []);
+
+  const handleRetryConnect = useCallback(() => {
+    setIsInitialLoading(true);
+    void syncMarketData();
+  }, [syncMarketData]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function bootstrap() {
       try {
         const [healthRes, rrgRes, screenerRes] = await Promise.all([
           fetchHealth(),
           fetchSectorsRRG(),
           fetchScreener({ limit: 50 }),
         ]);
-
-        if (!active) return;
+        if (cancelled) return;
         setHealth(healthRes);
         setIsLiveBackend(true);
         if (rrgRes.sectors.length > 0) {
@@ -68,16 +94,14 @@ export default function HomePage() {
           setScreenerItems(screenerRes.items);
         }
       } catch {
-        if (!active) return;
-        setIsLiveBackend(false);
+        if (!cancelled) setIsLiveBackend(false);
       } finally {
-        if (active) setIsInitialLoading(false);
+        if (!cancelled) setIsInitialLoading(false);
       }
     }
-
-    void loadInitialMarketData();
+    void bootstrap();
     return () => {
-      active = false;
+      cancelled = true;
     };
   }, []);
 
@@ -102,6 +126,8 @@ export default function HomePage() {
         onTickerChange={setSelectedTicker}
         health={health}
         isLiveBackend={isLiveBackend}
+        isConnecting={isInitialLoading}
+        onRetryConnect={handleRetryConnect}
       />
 
       <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-4 sm:px-6">
@@ -123,6 +149,7 @@ export default function HomePage() {
               key={selectedTicker}
               ticker={selectedTicker}
               isLiveBackend={isLiveBackend}
+              onBackendAlive={() => void syncMarketData()}
               onLatestCriticAudit={setLatestCriticAudit}
             />
           )}

@@ -20,7 +20,15 @@ from sqlalchemy import select
 
 from src.api.dependencies import AppContainer, AuthDep, ContainerDep, RateLimitDep
 from src.api.schemas import TICKER_PATH_PATTERN
-from src.core.models import FilingChunk
+from src.core.models import (
+    Company,
+    FilingChunk,
+    FinancialSnapshot,
+    NewsArticle,
+    OHLCVDaily,
+)
+from src.data_sync.schemas import OHLCVBar
+from src.quant_ta.engine import run_technical_analysis
 from src.rag import (
     DualModeVietnamesePDFParser,
     GeminiContextLLM,
@@ -71,6 +79,207 @@ class DocumentIngestAcceptedResponse(BaseModel):
     page_count: int
 
 
+SYSTEM_ENGINE_CITATIONS = frozenset({"FA_VAS", "TA_POLARS", "NEWS_FEED"})
+
+
+async def _resolve_deterministic_engine_proof(
+    container: AppContainer,
+    *,
+    ticker: str,
+    year: int,
+    chunk_id: str,
+) -> FilingChunkResponse:
+    """Build live deterministic audit proof for FA_VAS, TA_POLARS, or NEWS_FEED citations."""
+    if chunk_id == "FA_VAS":
+        async with container.db.session() as session:
+            company = await session.get(Company, ticker)
+            snap = (
+                await session.execute(
+                    select(FinancialSnapshot)
+                    .where(
+                        FinancialSnapshot.ticker == ticker,
+                        FinancialSnapshot.fiscal_year == year,
+                        FinancialSnapshot.fiscal_period == "FY",
+                    )
+                    .limit(1)
+                )
+            ).scalar_one_or_none()
+            if snap is None:
+                snap = (
+                    await session.execute(
+                        select(FinancialSnapshot)
+                        .where(
+                            FinancialSnapshot.ticker == ticker,
+                            FinancialSnapshot.fiscal_period == "FY",
+                        )
+                        .order_by(FinancialSnapshot.fiscal_year.desc())
+                        .limit(1)
+                    )
+                ).scalar_one_or_none()
+
+        if snap is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"No VAS financial snapshot found for {ticker} FY{year}.",
+            )
+
+        ratios = snap.computed_ratios if isinstance(snap.computed_ratios, dict) else {}
+        raw_vas = snap.raw_vas_statements if isinstance(snap.raw_vas_statements, dict) else {}
+        flags = snap.red_flags if isinstance(snap.red_flags, list) else []
+
+        def _fmt_pct(v: object) -> str:
+            return f"{float(v) * 100:.2f}%" if isinstance(v, int | float) else "—"
+
+        def _fmt_num(v: object, suffix: str = "") -> str:
+            return f"{float(v):,.2f}{suffix}" if isinstance(v, int | float) else "—"
+
+        lines = [
+            f"| Chỉ tiêu chuẩn VAS TT200 ({ticker}) | FY{snap.fiscal_year} |",
+            "| --- | --- |",
+            f"| Doanh thu thuần | {_fmt_num(raw_vas.get('revenue'), ' tỷ VND')} |",
+            f"| Lợi nhuận gộp | {_fmt_num(raw_vas.get('gross_profit'), ' tỷ VND')} |",
+            f"| Lợi nhuận sau thuế | {_fmt_num(raw_vas.get('net_income'), ' tỷ VND')} |",
+            f"| Biên lợi nhuận gộp | {_fmt_pct(ratios.get('gross_margin'))} |",
+            f"| Biên lợi nhuận ròng | {_fmt_pct(ratios.get('net_profit_margin'))} |",
+            f"| ROE / ROA | {_fmt_pct(ratios.get('roe'))} / {_fmt_pct(ratios.get('roa'))} |",
+            f"| Nợ vay / VCSH (D/E) | {_fmt_num(ratios.get('debt_to_equity'), 'x')} |",
+            f"| Khả năng trả lãi (EBIT/Lãi vay) | {_fmt_num(ratios.get('interest_coverage'), 'x')} |",
+            f"| Dòng tiền tự do (FCF) | {_fmt_num(ratios.get('free_cash_flow'), ' tỷ VND')} |",
+            f"| Chuyển đổi FCF / LNST | {_fmt_pct(ratios.get('fcf_conversion'))} |",
+        ]
+        if flags:
+            lines.append("")
+            lines.append("**Cờ đỏ kiểm toán tự động (VAS Red Flags):**")
+            for f in flags:
+                if isinstance(f, dict):
+                    lines.append(
+                        f"- `[{f.get('severity', 'INFO')}]` {f.get('code', '')}: {f.get('message', '')}"
+                    )
+
+        return FilingChunkResponse(
+            chunk_id="FA_VAS",
+            ticker=ticker,
+            fiscal_year=snap.fiscal_year,
+            report_type="DETERMINISTIC_VAS_ENGINE",
+            section_title=f"Chứng cứ Định lượng VAS TT200 — {company.name if company else ticker}",
+            page_number=0,
+            content_type="deterministic_engine",
+            parser_engine="vesto_vas_quant_engine",
+            context_prefix=(
+                f"[{ticker} | FY{snap.fiscal_year} | Nguồn: {snap.source}] "
+                "100% tỷ số tài chính tính toán xác định bằng Python (Zero LLM Math), kiểm toán bởi Stage 1 Verifier."
+            ),
+            content_markdown="\n".join(lines),
+            bbox=None,
+        )
+
+    if chunk_id == "TA_POLARS":
+        async with container.db.session() as session:
+            ohlcv_desc = (
+                (
+                    await session.execute(
+                        select(OHLCVDaily)
+                        .where(OHLCVDaily.ticker == ticker)
+                        .order_by(OHLCVDaily.trade_date.desc())
+                        .limit(400)
+                    )
+                )
+                .scalars()
+                .all()
+            )
+        ohlcv_rows = list(reversed(ohlcv_desc))
+        if len(ohlcv_rows) < 60:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Insufficient OHLCV history to build TA proof for {ticker}.",
+            )
+        bars = [
+            OHLCVBar(
+                ticker=r.ticker,
+                trade_date=r.trade_date,
+                open=r.open,
+                high=r.high,
+                low=r.low,
+                close=r.close,
+                volume=r.volume,
+            )
+            for r in ohlcv_rows
+        ]
+        ta = await asyncio.to_thread(run_technical_analysis, ticker, bars)
+        s = ta.trade_setup
+        md = "\n".join(
+            [
+                f"| Thông số Kỹ thuật Polars ({ticker}) | Giá trị ({ta.as_of_date}) |",
+                "| --- | --- |",
+                f"| Chu kỳ Tuần (Stan Weinstein) | `{ta.cycle.weekly_stage}` |",
+                f"| Cấu trúc thị trường | `{ta.cycle.market_structure}` |",
+                f"| Vị thế giá vs Mây Kumo | `{ta.ichimoku.price_vs_kumo}` ({ta.ichimoku.current_kumo_color}) |",
+                f"| Vùng Entry tham chiếu | {s.entry_low:.2f} – {s.entry_high:.2f} |",
+                f"| Mốc Stop-Loss (ATR {s.atr_14:.2f}) | {s.stop_loss:.2f} |",
+                f"| Mục tiêu TP1 / TP2 | {s.target_1:.2f} / {s.target_2:.2f} |",
+                f"| Tỷ lệ Risk : Reward | 1 : {s.risk_reward_ratio:.2f} |",
+                f"| Hợp lưu FA × TA | `{ta.confluence_rating}` |",
+            ]
+        )
+        return FilingChunkResponse(
+            chunk_id="TA_POLARS",
+            ticker=ticker,
+            fiscal_year=year,
+            report_type="DETERMINISTIC_TA_ENGINE",
+            section_title=f"Chứng cứ Định lượng Kỹ thuật Polars — {ticker}",
+            page_number=0,
+            content_type="deterministic_engine",
+            parser_engine="vesto_polars_ta_engine",
+            context_prefix=(
+                f"[{ticker} | As of {ta.as_of_date}] "
+                "Chu kỳ Weinstein, Ichimoku (9/26/52), VSA & ATR(14) tính toán 100% xác định từ Polars."
+            ),
+            content_markdown=md,
+            bbox=None,
+        )
+
+    # NEWS_FEED
+    async with container.db.session() as session:
+        rows = (
+            (
+                await session.execute(
+                    select(NewsArticle)
+                    .where(NewsArticle.ticker == ticker)
+                    .order_by(NewsArticle.published_at.desc())
+                    .limit(8)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if not rows:
+            rows = (
+                (
+                    await session.execute(
+                        select(NewsArticle).order_by(NewsArticle.published_at.desc()).limit(8)
+                    )
+                )
+                .scalars()
+                .all()
+            )
+    bullets = [
+        f"- **[{r.source}]** {r.title} (`{r.published_at.date().isoformat()}`)" for r in rows
+    ] or ["- Chưa có bản tin mới trong kho dữ liệu."]
+    return FilingChunkResponse(
+        chunk_id="NEWS_FEED",
+        ticker=ticker,
+        fiscal_year=year,
+        report_type="LIVE_VN_NEWS_FEED",
+        section_title=f"Tổng hợp Tin tức Thị trường VN (CafeF / Vietstock) — {ticker}",
+        page_number=0,
+        content_type="deterministic_engine",
+        parser_engine="vesto_vn_rss_feed",
+        context_prefix=f"[{ticker}] Các tiêu đề tin tức tài chính đã loại trùng SHA-256 trong cơ sở dữ liệu.",
+        content_markdown="\n".join(bullets),
+        bbox=None,
+    )
+
+
 @router.get(
     "/filings/{ticker}/{year}/chunk/{chunk_id}",
     response_model=FilingChunkResponse,
@@ -81,8 +290,16 @@ async def get_filing_chunk_for_click_to_verify(
     year: Annotated[int, PathParam(ge=2015, le=2035)],
     chunk_id: Annotated[str, PathParam(pattern=CHUNK_ID_PATTERN)],
 ) -> FilingChunkResponse:
-    """Fetch exact verified BCTC Markdown chunk & PDF bbox scoped strictly to (ticker, year, chunk_id)."""
+    """Fetch exact verified BCTC chunk or live deterministic engine proof scoped to (ticker, year, chunk_id)."""
     clean_ticker = ticker.strip().upper()
+    if chunk_id in SYSTEM_ENGINE_CITATIONS:
+        return await _resolve_deterministic_engine_proof(
+            container,
+            ticker=clean_ticker,
+            year=year,
+            chunk_id=chunk_id,
+        )
+
     async with container.db.session() as session:
         row = (
             await session.execute(

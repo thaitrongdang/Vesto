@@ -78,6 +78,8 @@ export function FilingViewerPane({
   const pageW = 595;
   const pageH = 842;
 
+  const isEngineProof = chunk.content_type === "deterministic_engine";
+
   return (
     <aside
       aria-label="Khung đối chiếu chứng từ BCTC gốc"
@@ -86,12 +88,19 @@ export function FilingViewerPane({
       <div className="flex items-start justify-between gap-2 border-b border-borderSubtle bg-elevated/60 px-4 py-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded border border-bull/40 bg-bull/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-bull">
+            <span
+              className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                isEngineProof
+                  ? "border-brand/40 bg-brand/15 text-brand"
+                  : "border-bull/40 bg-bull/15 text-bull"
+              }`}
+            >
               <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-              VERIFIED SOURCE
+              {isEngineProof ? "DETERMINISTIC ENGINE PROOF" : "VERIFIED BCTC SOURCE"}
             </span>
             <span className="rounded border border-borderStrong bg-canvas px-1.5 py-0.5 font-mono text-[10px] text-inkPrimary">
-              {chunk.ticker} · FY{chunk.fiscal_year} · Trang {chunk.page_number}
+              {chunk.ticker} · FY{chunk.fiscal_year}
+              {chunk.page_number > 0 ? ` · Trang ${chunk.page_number}` : " · Live Quant DB"}
             </span>
           </div>
           <h3 className="mt-1.5 text-xs font-semibold text-inkPrimary">
@@ -124,8 +133,14 @@ export function FilingViewerPane({
         {/* Highlighted Intact Table / Text Content */}
         <div className="rounded border border-warn/40 bg-canvas p-3">
           <div className="mb-2 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-warn">
-            <span>Trích xuất nguyên bản ({chunk.content_type})</span>
-            <span>Trang {chunk.page_number}</span>
+            <span>
+              {isEngineProof
+                ? "Bảng kiểm chứng từ Engine Định lượng"
+                : `Trích xuất nguyên bản (${chunk.content_type})`}
+            </span>
+            <span>
+              {chunk.page_number > 0 ? `Trang ${chunk.page_number}` : "Zero LLM Math"}
+            </span>
           </div>
           <SafeMarkdown content={chunk.content_markdown} />
         </div>

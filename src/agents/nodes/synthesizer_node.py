@@ -36,7 +36,15 @@ def _format_critic_corrections(
 
 def _ensure_disclaimer(markdown: str) -> str:
     cleaned = markdown.strip()
-    if "không phải khuyến nghị" in cleaned.lower():
+    lower = cleaned.lower()
+    if any(
+        marker in lower
+        for marker in (
+            "không phải khuyến nghị",
+            "lưu ý pháp lý",
+            "không phải lời khuyên đầu tư",
+        )
+    ):
         return cleaned
     return f"{cleaned}\n\n---\n{LEGAL_DISCLAIMER_VI}"
 

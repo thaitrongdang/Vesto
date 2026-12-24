@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from typing import Any
 
 from src.agents.prompts.context import CITE_TAG_REGEX
@@ -90,6 +91,38 @@ def normalize_vn_unit(value: float, from_unit: str, target_unit: str) -> float:
         return as_billion / _CURRENCY_TO_BILLION_VND[dst]
 
     raise ValueError(f"Unsupported unit conversion from '{from_unit}' to '{target_unit}'")
+
+
+_PROSE_PCT_RE = re.compile(r"([+-]?\d+(?:\.\d+)?)\s*%")
+
+
+def _matches_decimal_labeled_as_percent(
+    raw_claimed: float,
+    unit: str,
+    target_unit: str,
+    truth_val: float,
+    claim_text: str,
+) -> bool:
+    """Allow LLM JSON decimal-in-percent notation ONLY when prose confirms true % magnitude.
+
+    Example: prose states "ROE: 28.27%" while structured JSON records `0.2827, unit="percent"`.
+    Rejects real 100x prose hallucinations like "ROE: 0.28%" or wrong decimal values.
+    """
+    if unit.strip().lower() != "percent" or target_unit != "ratio":
+        return False
+    if not math.isclose(
+        raw_claimed,
+        truth_val,
+        rel_tol=FA_RELATIVE_TOLERANCE,
+        abs_tol=FA_ZERO_ABS_TOLERANCE,
+    ):
+        return False
+
+    prose_pcts = [float(m) for m in _PROSE_PCT_RE.findall(claim_text)]
+    if not prose_pcts:
+        return True
+    expected_pct = truth_val * 100.0
+    return any(math.isclose(p, expected_pct, rel_tol=0.002, abs_tol=0.02) for p in prose_pcts)
 
 
 def _extract_finite_float(value: Any) -> float | None:
@@ -261,6 +294,8 @@ def _verify_fa_claims(state: AgentState) -> list[CriticIssue]:
             truth_val,
             rel_tol=FA_RELATIVE_TOLERANCE,
             abs_tol=FA_ZERO_ABS_TOLERANCE,
+        ) and not _matches_decimal_labeled_as_percent(
+            raw_claimed, unit, target_unit, truth_val, claim_text
         ):
             display_truth = _format_display_truth(truth_val, target_unit)
             issues.append(

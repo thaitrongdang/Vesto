@@ -2,10 +2,15 @@
 
 > **Deterministic Math for Truth · Agentic LLMs for Reasoning · Click-to-Verify for Trust**
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-vesto--green.vercel.app-10b981?style=flat-square)](https://vesto-green.vercel.app)
+[![API Health](https://img.shields.io/badge/API_Health-Render_Singapore_(Live)-0ea5e9?style=flat-square)](https://vesto-api-ymsd.onrender.com/health)
 [![CI](https://img.shields.io/badge/CI-Python_3.12_%2B_Next.js_16-0ea5e9?style=flat-square)](#engineering-verification--ci)
 [![Eval Gate](https://img.shields.io/badge/VN--FinBench--50_Eval_Gate-PASSED_(100%25_Exact--Match)-10b981?style=flat-square)](#dual-empirical-evaluation)
-[![Release](https://img.shields.io/badge/Release-v1.0.0-0f172a?style=flat-square)](CHANGELOG.md)
+[![Release](https://img.shields.io/badge/Release-v1.0.1-0f172a?style=flat-square)](CHANGELOG.md)
 [![Market](https://img.shields.io/badge/Market-HOSE_%2F_HNX_(VAS_TT200)-f59e0b?style=flat-square)](#core-engineering-pillars)
+
+**Live Production Workstation:** https://vesto-green.vercel.app  
+**Live Backend Health Check:** https://vesto-api-ymsd.onrender.com/health *(Render Free tier may take ~30s on first cold wake)*
 
 **Vesto** is an end-to-end production AI financial due diligence and quantitative analysis workstation purpose-built for the **Vietnam Stock Market (`HOSE` / `HNX`)**. Rather than letting LLMs guess financial ratios or invent trading levels, Vesto separates concerns cleanly: **100% deterministic Python/Polars engines** compute all VAS financial ratios, red flags, sector rotation, and technical levels, while a **LangGraph multi-agent system** backed by **Contextual Hybrid RAG** and a **2-Stage Critic Guardrail** synthesizes institutional memos with **Click-to-Verify** PDF coordinates.
 

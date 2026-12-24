@@ -186,12 +186,12 @@ export function IchimokuChart({
         return found ?? null;
       };
 
-      const markers: SeriesMarker<Time>[] = [];
+      const markersByTime = new Map<string, SeriesMarker<Time>>();
       for (const sig of chartData.vsa_markers) {
         const matched = matchCandleTime(sig.trade_date);
         if (!matched) continue;
         const meta = formatVSASignalLabel(sig.signal_type);
-        markers.push({
+        markersByTime.set(matched, {
           time: matched as Time,
           position: meta.bullish ? "belowBar" : "aboveBar",
           color: meta.bullish ? "#10b981" : "#ef4444",
@@ -200,10 +200,17 @@ export function IchimokuChart({
         });
       }
 
-      for (const piv of chartData.cycle.pivots.slice(-4)) {
+      // Deduplicate & space confirmed Pivots so labels never collide ("Piv HPiv H")
+      let lastPivotBarIdx = -999;
+      for (const piv of chartData.cycle.pivots.slice(-6)) {
         const matched = matchCandleTime(piv.trade_date);
-        if (!matched) continue;
-        markers.push({
+        if (!matched || markersByTime.has(matched)) continue;
+        const barIdx = candleTimes.indexOf(matched);
+        if (barIdx - lastPivotBarIdx < 8 || barIdx >= candleTimes.length - 4) {
+          continue;
+        }
+        lastPivotBarIdx = barIdx;
+        markersByTime.set(matched, {
           time: matched as Time,
           position: piv.kind === "LOW" ? "belowBar" : "aboveBar",
           color: piv.kind === "LOW" ? "#0ea5e9" : "#f59e0b",
@@ -212,7 +219,9 @@ export function IchimokuChart({
         });
       }
 
-      markers.sort((a, b) => String(a.time).localeCompare(String(b.time)));
+      const markers = Array.from(markersByTime.values()).sort((a, b) =>
+        String(a.time).localeCompare(String(b.time))
+      );
       createSeriesMarkers(candleSeries, markers);
     }
 
@@ -379,17 +388,46 @@ export function IchimokuChart({
 
           {/* Layer Toggles */}
           {[
-            { label: "Ichimoku", active: showIchimoku, toggle: () => setShowIchimoku((v) => !v) },
-            { label: "VSA & Pivots", active: showVsa, toggle: () => setShowVsa((v) => !v) },
-            { label: "Vùng ATR", active: showAtr, toggle: () => setShowAtr((v) => !v) },
-            { label: "RSI(14)", active: showRsi, toggle: () => setShowRsi((v) => !v) },
+            {
+              label: timeframe === "1W" ? "Ichimoku (1D)" : "Ichimoku",
+              active: showIchimoku && timeframe === "1D",
+              disabled: timeframe === "1W",
+              title:
+                timeframe === "1W"
+                  ? "Mây Ichimoku (9/26/52) áp dụng trên khung Ngày (1D)"
+                  : "Bật/tắt Mây Ichimoku (9/26/52)",
+              toggle: () => setShowIchimoku((v) => !v),
+            },
+            {
+              label: "VSA & Pivots",
+              active: showVsa,
+              disabled: false,
+              title: "Bật/tắt tín hiệu VSA & Pivot đã xác nhận",
+              toggle: () => setShowVsa((v) => !v),
+            },
+            {
+              label: "Vùng ATR",
+              active: showAtr,
+              disabled: false,
+              title: "Bật/tắt vùng Entry / Stop-Loss / TP1 / TP2 theo ATR(14)",
+              toggle: () => setShowAtr((v) => !v),
+            },
+            {
+              label: "RSI(14)",
+              active: showRsi,
+              disabled: false,
+              title: "Bật/tắt khung chỉ báo RSI(14)",
+              toggle: () => setShowRsi((v) => !v),
+            },
           ].map((btn) => (
             <button
               key={btn.label}
               type="button"
+              disabled={btn.disabled}
+              title={btn.title}
               aria-pressed={btn.active}
               onClick={btn.toggle}
-              className={`rounded border px-2 py-1 text-[11px] font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-brand ${
+              className={`rounded border px-2 py-1 text-[11px] font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-brand disabled:cursor-not-allowed disabled:opacity-45 ${
                 btn.active
                   ? "border-brand/50 bg-brand/15 text-inkPrimary"
                   : "border-borderSubtle bg-canvas text-inkMuted hover:text-inkSecondary"

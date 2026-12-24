@@ -218,18 +218,29 @@ export function ByodUploadModal({
           </div>
 
           <div>
+            <span className="mb-1 block font-medium text-inkSecondary">
+              Tệp PDF BCTC (Tối đa 25 MB)
+            </span>
             <label
               htmlFor="byod-file"
-              className="mb-1 block font-medium text-inkSecondary"
+              className="flex cursor-pointer items-center justify-between gap-2 rounded border border-dashed border-borderStrong bg-canvas px-3 py-2.5 text-xs transition-colors hover:border-brand/60"
             >
-              Tệp PDF BCTC (Tối đa 25 MB)
+              <span className="truncate text-inkSecondary">
+                {file
+                  ? `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`
+                  : "Chọn tệp BCTC định dạng .pdf từ máy của bạn…"}
+              </span>
+              <span className="shrink-0 rounded border border-brand/40 bg-brand/15 px-2.5 py-1 text-[11px] font-semibold text-brand">
+                Chọn PDF
+              </span>
             </label>
             <input
               id="byod-file"
               type="file"
+              required
               accept="application/pdf,.pdf"
               onChange={handleFileChange}
-              className="block w-full cursor-pointer rounded border border-dashed border-borderStrong bg-canvas px-3 py-2 text-xs text-inkSecondary file:mr-3 file:rounded file:border-0 file:bg-brand/20 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-brand hover:file:bg-brand/30"
+              className="sr-only"
             />
           </div>
 

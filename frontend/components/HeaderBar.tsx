@@ -36,7 +36,7 @@ const NAV_TABS: {
   {
     id: "rrg",
     label: "1. Radar Ngành & Lọc CP",
-    shortLabel: "Radar RRG",
+    shortLabel: "RRG",
     icon: Compass,
   },
   {
@@ -54,7 +54,7 @@ const NAV_TABS: {
   {
     id: "benchmarks",
     label: "4. Dual Evaluation",
-    shortLabel: "Benchmarks",
+    shortLabel: "Eval",
     icon: BarChart3,
   },
 ];
@@ -139,8 +139,8 @@ export function HeaderBar({
               >
                 <CheckCircle2 className="h-3.5 w-3.5 text-bull" aria-hidden="true" />
                 <span className="font-medium text-bull">Auto-Sync Live</span>
-                <span className="hidden items-center gap-1 font-mono text-inkSecondary md:inline-flex">
-                  <Database className="h-3 w-3 text-inkMuted" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1 font-mono text-[10px] text-inkSecondary sm:text-[11px]">
+                  <Database className="hidden h-3 w-3 text-inkMuted sm:inline" aria-hidden="true" />
                   {health.last_ohlcv_sync_date ?? "Synced"}
                 </span>
               </div>

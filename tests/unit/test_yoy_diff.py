@@ -226,10 +226,12 @@ async def test_yoy_diff_caches_in_filing_diffs_and_skips_second_llm_call() -> No
         assert embed_calls >= 1
         assert llm_calls == 1
 
-        # Second run: MUST hit cache -> 0 additional embed or LLM calls
+        # Second run: MUST hit cache -> 0 additional embed or LLM calls, preserving real chunk counts
         prev_embed_calls = embed_calls
         second = await engine.get_or_compute_diff(ticker="HPG", base_year=2024, compare_year=2025)
         assert second.from_cache is True
+        assert second.total_base_chunks == 1
+        assert second.total_compare_chunks == 1
         assert len(second.items) == len(first.items)
         assert embed_calls == prev_embed_calls
         assert llm_calls == 1
@@ -368,3 +370,78 @@ async def test_yoy_diff_offline_sparse_fallback_detects_removed_risk_and_http_su
         gm = GeminiDiffSummarizer(api_key="test-key", client=client)
         gm_items = await gm("PNJ", 2024, 2025, [{"item_index": 0}])
         assert gm_items[0].severity == "LOW"
+
+
+@pytest.mark.unit
+async def test_yoy_diff_detects_quantitative_table_shift_despite_high_embedding_similarity() -> (
+    None
+):
+    """Financial statement tables with materially changed YoY numbers trigger TONE_SHIFT even at high cosine."""
+
+    async def near_identical_embedder(texts: list[str]) -> list[list[float]]:
+        return [[0.99, 0.01] if "doanh thu" in t.lower() else [0.01, 0.99] for t in texts]
+
+    engine = ForensicYoYDiffEngine(embed_fn=near_identical_embedder, summarizer_fn=None)
+    report = await engine.compute_diff(
+        ticker="FPT",
+        base_year=2024,
+        compare_year=2025,
+        base_chunks=[
+            FilingChunkInput(
+                chunk_id="FPT_2024_P007_TBL01",
+                ticker="FPT",
+                fiscal_year=2024,
+                page_number=7,
+                section_title="Báo cáo kết quả hoạt động kinh doanh hợp nhất FY2024",
+                content_type="table",
+                content_markdown=(
+                    "| Chỉ tiêu (tỷ VND) | FY2024 |\n"
+                    "| --- | --- |\n"
+                    "| Doanh thu thuần | 62,849.00 |\n"
+                    "| Lợi nhuận sau thuế | 9,427.00 |\n"
+                    "| ROE | 28.72% |"
+                ),
+            ),
+            FilingChunkInput(
+                chunk_id="FPT_2024_P005_TBL01",
+                ticker="FPT",
+                fiscal_year=2024,
+                page_number=5,
+                section_title="Bảng cân đối kế toán hợp nhất FY2024",
+                content_type="table",
+                content_markdown="| Khoản mục | 31/12/2024 |\n| --- | --- |\n| Vốn điều lệ | 14,710.69 |",
+            ),
+        ],
+        compare_chunks=[
+            FilingChunkInput(
+                chunk_id="FPT_2025_P007_TBL01",
+                ticker="FPT",
+                fiscal_year=2025,
+                page_number=7,
+                section_title="Báo cáo kết quả hoạt động kinh doanh hợp nhất FY2025",
+                content_type="table",
+                content_markdown=(
+                    "| Chỉ tiêu (tỷ VND) | FY2025 |\n"
+                    "| --- | --- |\n"
+                    "| Doanh thu thuần | 70,113.00 |\n"
+                    "| Lợi nhuận sau thuế | 11,226.00 |\n"
+                    "| ROE | 28.27% |"
+                ),
+            ),
+            # Identical table must still be filtered out as boilerplate
+            FilingChunkInput(
+                chunk_id="FPT_2025_P005_TBL01",
+                ticker="FPT",
+                fiscal_year=2025,
+                page_number=5,
+                section_title="Bảng cân đối kế toán hợp nhất FY2025",
+                content_type="table",
+                content_markdown="| Khoản mục | 31/12/2024 |\n| --- | --- |\n| Vốn điều lệ | 14,710.69 |",
+            ),
+        ],
+    )
+
+    assert len(report.items) == 1
+    assert report.items[0].change_type == "TONE_SHIFT"
+    assert report.items[0].base_chunk_id == "FPT_2024_P007_TBL01"
+    assert report.items[0].compare_chunk_id == "FPT_2025_P007_TBL01"

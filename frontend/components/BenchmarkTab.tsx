@@ -432,12 +432,12 @@ export function BenchmarkTab() {
               </div>
               <div className="mt-1 font-mono text-lg font-bold tabular-nums text-bull">
                 -{bt.max_drawdown_pct.toFixed(2)}%
-                <span className="ml-1.5 text-[11px] font-normal text-inkMuted">
-                  vs -{bt.benchmark_vnindex_max_drawdown_pct.toFixed(2)}%
-                </span>
+              </div>
+              <div className="font-mono text-[10px] text-inkMuted tabular-nums">
+                vs VN-Index -{bt.benchmark_vnindex_max_drawdown_pct.toFixed(2)}%
               </div>
             </div>
-            <div className="rounded border border-borderSubtle bg-surface p-3">
+            <div className="col-span-2 rounded border border-borderSubtle bg-surface p-3 sm:col-span-1">
               <div className="text-[10px] uppercase text-inkMuted">
                 Profit Factor / Net Return
               </div>

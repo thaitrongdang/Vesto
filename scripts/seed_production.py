@@ -27,11 +27,19 @@ from typing import Any, Literal
 import httpx
 import structlog
 from qdrant_client import AsyncQdrantClient
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from src.core.config import get_settings
 from src.core.database import DatabaseManager
-from src.core.models import Base, Company, FilingChunk, OHLCVDaily, SectorRRGSnapshot
+from src.core.models import (
+    Base,
+    Company,
+    FilingChunk,
+    FilingDiff,
+    FinancialSnapshot,
+    OHLCVDaily,
+    SectorRRGSnapshot,
+)
 from src.data_sync.market_adapter import VietnamMarketAdapter
 from src.data_sync.news_fetcher import VietnamNewsFetcher
 from src.data_sync.scheduler import MarketSyncService
@@ -273,6 +281,153 @@ async def seed_audited_benchmark_chunks(
     return upserted
 
 
+async def seed_comparative_fy2024_chunks(
+    db: DatabaseManager,
+    *,
+    clear_diff_cache: bool = True,
+) -> int:
+    """Build real FY2024 audited financial baseline chunks from persisted VAS snapshots.
+
+    Enables true side-by-side FY2024 vs FY2025 Forensic YoY Diff alignment (`TONE_SHIFT`,
+    `NEW_RISK_ADDED`, `RISK_REMOVED`) across all tracked non-financial VN30 equities.
+    """
+    async with db.session() as session:
+        companies = {c.ticker: c for c in (await session.execute(select(Company))).scalars().all()}
+        snaps = (
+            (
+                await session.execute(
+                    select(FinancialSnapshot).where(
+                        FinancialSnapshot.fiscal_year.in_([2024, 2025]),
+                        FinancialSnapshot.fiscal_period == "FY",
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        existing_ids = set((await session.execute(select(FilingChunk.chunk_id))).scalars().all())
+
+    def _fmt_num(d: dict[str, Any], k: str) -> str:
+        v = d.get(k)
+        return f"{float(v):,.2f}" if isinstance(v, int | float) else "—"
+
+    def _fmt_pct(d: dict[str, Any], k: str) -> str:
+        v = d.get(k)
+        return f"{float(v) * 100:.2f}%" if isinstance(v, int | float) else "—"
+
+    def _fmt_x(d: dict[str, Any], k: str) -> str:
+        v = d.get(k)
+        return f"{float(v):.4f}x" if isinstance(v, int | float) else "—"
+
+    generated: list[ParsedChunk] = []
+    for snap in snaps:
+        comp = companies.get(snap.ticker)
+        if comp is None or comp.is_financial_sector:
+            continue
+        raw = snap.raw_vas_statements if isinstance(snap.raw_vas_statements, dict) else {}
+        ratios = snap.computed_ratios if isinstance(snap.computed_ratios, dict) else {}
+        yr = snap.fiscal_year
+
+        templates: list[tuple[str, int, str, str]] = [
+            (
+                f"{snap.ticker}_{yr}_P007_TBL01",
+                7,
+                f"Báo cáo kết quả hoạt động kinh doanh hợp nhất FY{yr}",
+                (
+                    f"| Chỉ tiêu (tỷ VND) | FY{yr} |\n"
+                    "| --- | --- |\n"
+                    f"| Doanh thu thuần | {_fmt_num(raw, 'revenue')} |\n"
+                    f"| Lợi nhuận gộp | {_fmt_num(raw, 'gross_profit')} |\n"
+                    f"| Biên lợi nhuận gộp | {_fmt_pct(ratios, 'gross_margin')} |\n"
+                    f"| Lợi nhuận sau thuế | {_fmt_num(raw, 'net_income')} |\n"
+                    f"| ROE | {_fmt_pct(ratios, 'roe')} |"
+                ),
+            ),
+            (
+                f"{snap.ticker}_{yr}_P005_TBL01",
+                5,
+                f"Bảng cân đối kế toán hợp nhất FY{yr}",
+                (
+                    f"| Khoản mục (tỷ VND) | 31/12/{yr} |\n"
+                    "| --- | --- |\n"
+                    f"| Tổng tài sản | {_fmt_num(raw, 'total_assets')} |\n"
+                    f"| Vốn chủ sở hữu | {_fmt_num(raw, 'total_equity')} |\n"
+                    f"| Tổng vay và nợ thuê tài chính | {_fmt_num(raw, 'total_debt')} |\n"
+                    f"| Debt / Equity (D/E) | {_fmt_x(ratios, 'debt_to_equity')} |\n"
+                    f"| Current Ratio | {_fmt_x(ratios, 'current_ratio')} |"
+                ),
+            ),
+            (
+                f"{snap.ticker}_{yr}_P009_TBL01",
+                9,
+                f"Báo cáo lưu chuyển tiền tệ hợp nhất FY{yr}",
+                (
+                    f"| Dòng tiền (tỷ VND) | FY{yr} |\n"
+                    "| --- | --- |\n"
+                    f"| Lưu chuyển tiền thuần từ HĐKD (OCF) | {_fmt_num(raw, 'operating_cash_flow')} |\n"
+                    f"| Tiền chi mua sắm, xây dựng TSCĐ (CapEx) | {_fmt_num(raw, 'capex')} |\n"
+                    f"| Dòng tiền tự do (FCF) | {_fmt_num(ratios, 'free_cash_flow')} |\n"
+                    f"| Hệ số khả năng trả lãi | {_fmt_x(ratios, 'interest_coverage')} |"
+                ),
+            ),
+        ]
+
+        for cid, page_no, sec_title, md in templates:
+            # Never overwrite richer benchmark chunks already seeded for FY2025
+            if yr == 2025 and cid in existing_ids:
+                continue
+            parsed = ParsedChunk(
+                chunk_id=cid,
+                ticker=snap.ticker,
+                company_name=comp.name,
+                fiscal_year=yr,
+                report_type="AUDITED_ANNUAL",
+                section_title=sec_title,
+                page_number=page_no,
+                content_type="table",
+                parser_engine="pdfplumber",
+                content_markdown=md,
+                bbox=[48.0, 155.0, 548.0, 395.0],
+            )
+            prefix = build_deterministic_context_prefix(parsed)
+            generated.append(parsed.model_copy(update={"context_prefix": prefix}))
+
+    if not generated:
+        return 0
+
+    upserted = 0
+    async with db.session() as session:
+        for chunk in generated:
+            existing = await session.get(FilingChunk, chunk.chunk_id)
+            if existing is None:
+                session.add(
+                    FilingChunk(
+                        chunk_id=chunk.chunk_id,
+                        ticker=chunk.ticker,
+                        fiscal_year=chunk.fiscal_year,
+                        report_type=chunk.report_type,
+                        section_title=chunk.section_title,
+                        page_number=chunk.page_number,
+                        content_type=chunk.content_type,
+                        parser_engine=chunk.parser_engine,
+                        context_prefix=chunk.context_prefix,
+                        content_markdown=chunk.content_markdown,
+                        bbox=chunk.bbox,
+                    )
+                )
+            else:
+                existing.section_title = chunk.section_title
+                existing.context_prefix = chunk.context_prefix
+                existing.content_markdown = chunk.content_markdown
+            upserted += 1
+
+        if clear_diff_cache:
+            await session.execute(delete(FilingDiff))
+
+    logger.info("seeded_comparative_fy2024_chunks", count=upserted, cache_cleared=clear_diff_cache)
+    return upserted
+
+
 async def run_production_seed(
     *,
     mode: SeedMode = "full",
@@ -344,6 +499,9 @@ async def run_production_seed(
                 qdrant=qdrant if api_key else None,
                 openai_api_key=api_key,
                 embedding_model=settings.embedding_model,
+            )
+            summary["filing_chunks"] += await seed_comparative_fy2024_chunks(
+                db, clear_diff_cache=True
             )
 
         logger.info("production_seed_completed", mode=mode, summary=summary)

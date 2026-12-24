@@ -372,3 +372,71 @@ async def test_api_key_auth_rate_limiting_and_request_id_sanitization() -> None:
     finally:
         await redis_client.aclose()
         await db.dispose()
+
+
+@pytest.mark.integration
+async def test_click_to_verify_resolves_deterministic_engine_citations() -> None:
+    """GET /filings/{ticker}/{year}/chunk/FA_VAS and NEWS_FEED return live deterministic proof."""
+    from datetime import UTC, datetime
+
+    from src.core.models import Company, FinancialSnapshot, NewsArticle
+
+    db = DatabaseManager("sqlite+aiosqlite:///:memory:")
+    try:
+        async with db.engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+
+        async with db.session() as session:
+            session.add(
+                Company(
+                    ticker="FPT",
+                    exchange="HOSE",
+                    name="CTCP FPT",
+                    icb_sector="Công nghệ",
+                    is_financial_sector=False,
+                )
+            )
+            session.add(
+                FinancialSnapshot(
+                    ticker="FPT",
+                    fiscal_year=2025,
+                    fiscal_period="FY",
+                    source="VCI",
+                    raw_vas_statements={"revenue": 70112.83, "net_income": 11232.34},
+                    computed_ratios={"roe": 0.2827, "gross_margin": 0.3692},
+                    red_flags=[],
+                )
+            )
+            session.add(
+                NewsArticle(
+                    ticker="FPT",
+                    url_hash="news-1",
+                    title="FPT mở rộng AI Factory tại Nhật Bản",
+                    summary="",
+                    source="CafeF",
+                    published_at=datetime.now(UTC),
+                    url="https://cafef.vn/fpt-ai",
+                )
+            )
+
+        app = create_app(
+            container=AppContainer(
+                settings=Settings(postgres_url="sqlite+aiosqlite:///:memory:"),
+                db=db,
+                tracer=VestoTracer(client=None, enabled=False),
+            )
+        )
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+            r_fa = await client.get("/api/v1/filings/FPT/2025/chunk/FA_VAS")
+            assert r_fa.status_code == 200
+            body_fa = r_fa.json()
+            assert body_fa["content_type"] == "deterministic_engine"
+            assert "28.27%" in body_fa["content_markdown"]
+            assert body_fa["bbox"] is None
+
+            r_news = await client.get("/api/v1/filings/FPT/2025/chunk/NEWS_FEED")
+            assert r_news.status_code == 200
+            assert "AI Factory" in r_news.json()["content_markdown"]
+    finally:
+        await db.dispose()

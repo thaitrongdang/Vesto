@@ -11,10 +11,16 @@ interface SafeMarkdownProps {
 }
 
 const CITE_REGEX = /\[CITE:([A-Za-z0-9_.\-]+)\]/g;
+const HEADING_REGEX = /^(#{1,6})\s+(.*)$/;
+const HR_REGEX = /^(?:---+|\*\*\*+|___+)$/;
+const UL_REGEX = /^[-*•]\s+/;
+const OL_REGEX = /^\d+\.\s+/;
+const TABLE_SEP_REGEX = /^\|?[\s:\-|]+\|?$/;
 
 /**
  * Zero-XSS Markdown & [CITE:chunk_id] renderer built purely with React JSX.
- * Never uses dangerouslySetInnerHTML (OWASP LLM05 compliant).
+ * Never uses dangerouslySetInnerHTML (OWASP LLM05 compliant) and enforces
+ * a strict monotonic progress invariant so arbitrary LLM output can never loop.
  */
 export function SafeMarkdown({
   content,
@@ -39,7 +45,7 @@ export function SafeMarkdown({
   const renderInline = (text: string, keyPrefix: string): React.ReactNode[] => {
     const tokens: React.ReactNode[] = [];
     const tokenRe =
-      /(\[CITE:[A-Za-z0-9_.\-]+\]|\*\*[^*]+\*\*|`[^`]+`)/g;
+      /(\[CITE:[A-Za-z0-9_.\-]+\]|\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`)/g;
     let lastIndex = 0;
     let match: RegExpExecArray | null;
     let idx = 0;
@@ -53,12 +59,20 @@ export function SafeMarkdown({
         const chunkId = raw.slice(6, -1);
         const citeNum = citationIndexMap.get(chunkId) ?? "?";
         const isActive = activeChunkId === chunkId;
+        const isSystemProof =
+          chunkId === "FA_VAS" ||
+          chunkId === "TA_POLARS" ||
+          chunkId === "NEWS_FEED";
         tokens.push(
           <button
             key={`${keyPrefix}-cite-${idx++}`}
             type="button"
             onClick={() => onCitationClick?.(chunkId)}
-            title={`Click-to-Verify nguồn BCTC: ${chunkId}`}
+            title={
+              isSystemProof
+                ? `Xem chứng cứ định lượng từ engine: ${chunkId}`
+                : `Click-to-Verify nguồn BCTC: ${chunkId}`
+            }
             className={`mx-0.5 inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[11px] font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-brand ${
               isActive
                 ? "border-brand bg-brand/25 text-inkPrimary"
@@ -77,6 +91,15 @@ export function SafeMarkdown({
           >
             {raw.slice(2, -2)}
           </strong>
+        );
+      } else if (raw.startsWith("*") && raw.endsWith("*") && raw.length > 2) {
+        tokens.push(
+          <em
+            key={`${keyPrefix}-em-${idx++}`}
+            className="italic text-inkSecondary"
+          >
+            {raw.slice(1, -1)}
+          </em>
         );
       } else if (raw.startsWith("`") && raw.endsWith("`")) {
         tokens.push(
@@ -102,7 +125,32 @@ export function SafeMarkdown({
     const elements: React.ReactNode[] = [];
     let i = 0;
 
+    const isTableStart = (idx: number): boolean => {
+      const curr = (lines[idx] ?? "").trim();
+      const next = (lines[idx + 1] ?? "").trim();
+      return (
+        curr.startsWith("|") &&
+        idx + 1 < lines.length &&
+        TABLE_SEP_REGEX.test(next) &&
+        next.includes("-")
+      );
+    };
+
+    const isBlockStart = (idx: number): boolean => {
+      const t = (lines[idx] ?? "").trim();
+      return (
+        !t ||
+        HEADING_REGEX.test(t) ||
+        HR_REGEX.test(t) ||
+        isTableStart(idx) ||
+        t.startsWith("> ") ||
+        UL_REGEX.test(t) ||
+        OL_REGEX.test(t)
+      );
+    };
+
     while (i < lines.length) {
+      const startIdx = i;
       const line = lines[i] ?? "";
       const trimmed = line.trim();
 
@@ -111,12 +159,20 @@ export function SafeMarkdown({
         continue;
       }
 
+      // Horizontal rule (--- / *** / ___)
+      if (HR_REGEX.test(trimmed)) {
+        elements.push(
+          <hr
+            key={`hr-${i}`}
+            className="my-3 border-t border-borderSubtle/80"
+          />
+        );
+        i++;
+        continue;
+      }
+
       // Markdown Table
-      if (
-        trimmed.startsWith("|") &&
-        i + 1 < lines.length &&
-        /^\|?[\s:\-|]+\|?$/.test((lines[i + 1] ?? "").trim())
-      ) {
+      if (isTableStart(i)) {
         const parseRow = (rowLine: string) =>
           rowLine
             .trim()
@@ -135,7 +191,7 @@ export function SafeMarkdown({
 
         elements.push(
           <div
-            key={`tbl-${i}`}
+            key={`tbl-${startIdx}`}
             className="my-3 overflow-x-auto rounded border border-borderSubtle bg-canvas/60"
           >
             <table className="w-full border-collapse text-left text-xs">
@@ -146,7 +202,7 @@ export function SafeMarkdown({
                       key={`th-${hIdx}`}
                       className="whitespace-nowrap px-3 py-2 font-semibold"
                     >
-                      {renderInline(h, `th-${i}-${hIdx}`)}
+                      {renderInline(h, `th-${startIdx}-${hIdx}`)}
                     </th>
                   ))}
                 </tr>
@@ -161,7 +217,7 @@ export function SafeMarkdown({
                           cIdx > 0 ? "font-mono tabular-nums" : ""
                         }`}
                       >
-                        {renderInline(cell, `td-${i}-${rIdx}-${cIdx}`)}
+                        {renderInline(cell, `td-${startIdx}-${rIdx}-${cIdx}`)}
                       </td>
                     ))}
                   </tr>
@@ -173,40 +229,48 @@ export function SafeMarkdown({
         continue;
       }
 
-      // Headings
-      if (trimmed.startsWith("### ")) {
-        elements.push(
-          <h4
-            key={`h4-${i}`}
-            className="mt-4 mb-1.5 text-sm font-semibold text-inkPrimary"
-          >
-            {renderInline(trimmed.slice(4), `h4-${i}`)}
-          </h4>
-        );
-        i++;
-        continue;
-      }
-      if (trimmed.startsWith("## ")) {
-        elements.push(
-          <h3
-            key={`h3-${i}`}
-            className="mt-4 mb-2 border-b border-borderSubtle pb-1 text-sm font-bold tracking-tight text-inkPrimary"
-          >
-            {renderInline(trimmed.slice(3), `h3-${i}`)}
-          </h3>
-        );
-        i++;
-        continue;
-      }
-      if (trimmed.startsWith("# ")) {
-        elements.push(
-          <h2
-            key={`h2-${i}`}
-            className="mt-3 mb-2 text-base font-bold text-inkPrimary"
-          >
-            {renderInline(trimmed.slice(2), `h2-${i}`)}
-          </h2>
-        );
+      // All Heading Levels (# through ######)
+      const headingMatch = HEADING_REGEX.exec(trimmed);
+      if (headingMatch) {
+        const level = headingMatch[1]?.length ?? 3;
+        const headingText = headingMatch[2] ?? "";
+        if (level <= 1) {
+          elements.push(
+            <h2
+              key={`h-${i}`}
+              className="mt-3 mb-2 text-base font-bold text-inkPrimary"
+            >
+              {renderInline(headingText, `h-${i}`)}
+            </h2>
+          );
+        } else if (level === 2) {
+          elements.push(
+            <h3
+              key={`h-${i}`}
+              className="mt-4 mb-2 border-b border-borderSubtle pb-1 text-sm font-bold tracking-tight text-inkPrimary"
+            >
+              {renderInline(headingText, `h-${i}`)}
+            </h3>
+          );
+        } else if (level === 3) {
+          elements.push(
+            <h4
+              key={`h-${i}`}
+              className="mt-3.5 mb-1.5 text-sm font-semibold text-inkPrimary"
+            >
+              {renderInline(headingText, `h-${i}`)}
+            </h4>
+          );
+        } else {
+          elements.push(
+            <h5
+              key={`h-${i}`}
+              className="mt-3 mb-1 text-xs font-semibold uppercase tracking-wide text-brand"
+            >
+              {renderInline(headingText, `h-${i}`)}
+            </h5>
+          );
+        }
         i++;
         continue;
       }
@@ -220,29 +284,31 @@ export function SafeMarkdown({
         }
         elements.push(
           <blockquote
-            key={`bq-${i}`}
+            key={`bq-${startIdx}`}
             className="my-2.5 border-l-2 border-warn bg-warn/10 px-3 py-2 text-xs text-inkSecondary"
           >
-            {renderInline(quoteLines.join(" "), `bq-${i}`)}
+            {renderInline(quoteLines.join(" "), `bq-${startIdx}`)}
           </blockquote>
         );
         continue;
       }
 
       // Unordered List
-      if (/^[-*•]\s+/.test(trimmed)) {
+      if (UL_REGEX.test(trimmed)) {
         const items: string[] = [];
-        while (i < lines.length && /^[-*•]\s+/.test((lines[i] ?? "").trim())) {
-          items.push((lines[i] ?? "").trim().replace(/^[-*•]\s+/, ""));
+        while (i < lines.length && UL_REGEX.test((lines[i] ?? "").trim())) {
+          items.push((lines[i] ?? "").trim().replace(UL_REGEX, ""));
           i++;
         }
         elements.push(
           <ul
-            key={`ul-${i}`}
+            key={`ul-${startIdx}`}
             className="my-2 list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-inkSecondary"
           >
             {items.map((item, idx) => (
-              <li key={`li-${idx}`}>{renderInline(item, `ul-${i}-${idx}`)}</li>
+              <li key={`li-${idx}`}>
+                {renderInline(item, `ul-${startIdx}-${idx}`)}
+              </li>
             ))}
           </ul>
         );
@@ -250,47 +316,47 @@ export function SafeMarkdown({
       }
 
       // Ordered List
-      if (/^\d+\.\s+/.test(trimmed)) {
+      if (OL_REGEX.test(trimmed)) {
         const items: string[] = [];
-        while (i < lines.length && /^\d+\.\s+/.test((lines[i] ?? "").trim())) {
-          items.push((lines[i] ?? "").trim().replace(/^\d+\.\s+/, ""));
+        while (i < lines.length && OL_REGEX.test((lines[i] ?? "").trim())) {
+          items.push((lines[i] ?? "").trim().replace(OL_REGEX, ""));
           i++;
         }
         elements.push(
           <ol
-            key={`ol-${i}`}
+            key={`ol-${startIdx}`}
             className="my-2 list-decimal space-y-1.5 pl-5 text-xs leading-relaxed text-inkSecondary"
           >
             {items.map((item, idx) => (
-              <li key={`oli-${idx}`}>{renderInline(item, `ol-${i}-${idx}`)}</li>
+              <li key={`oli-${idx}`}>
+                {renderInline(item, `ol-${startIdx}-${idx}`)}
+              </li>
             ))}
           </ol>
         );
         continue;
       }
 
-      // Standard paragraph
-      const paraLines: string[] = [];
-      while (
-        i < lines.length &&
-        (lines[i] ?? "").trim() !== "" &&
-        !(lines[i] ?? "").trim().startsWith("#") &&
-        !(lines[i] ?? "").trim().startsWith("|") &&
-        !(lines[i] ?? "").trim().startsWith("> ") &&
-        !/^[-*•]\s+/.test((lines[i] ?? "").trim()) &&
-        !/^\d+\.\s+/.test((lines[i] ?? "").trim())
-      ) {
+      // Standard paragraph (always advances at least 1 line)
+      const paraLines: string[] = [trimmed];
+      i++;
+      while (i < lines.length && !isBlockStart(i)) {
         paraLines.push((lines[i] ?? "").trim());
         i++;
       }
       elements.push(
         <p
-          key={`p-${i}`}
+          key={`p-${startIdx}`}
           className="my-2 text-xs leading-relaxed text-inkSecondary"
         >
-          {renderInline(paraLines.join(" "), `p-${i}`)}
+          {renderInline(paraLines.join(" "), `p-${startIdx}`)}
         </p>
       );
+
+      // Monotonic progress invariant: never allow infinite loop under any input
+      if (i === startIdx) {
+        i++;
+      }
     }
 
     return elements;

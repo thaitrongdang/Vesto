@@ -306,3 +306,32 @@ async def test_stage2_llm_error_fails_closed_instead_of_marking_verified() -> No
     assert update["critic_passed"] is False
     assert len(update["critic_issues"]) == 1
     assert "secret-upstream-token-123" not in str(update)
+
+
+@pytest.mark.unit
+def test_stage1_handles_decimal_in_percent_notation_when_prose_matches() -> None:
+    """Decimal 0.2827 labeled `percent` passes ONLY when prose matches 28.27%; real drift fails."""
+    ok_state = _base_valid_state()
+    ok_state["fa_metrics"]["ratios"]["roe"] = 0.2827
+    ok_state["claimed_fa_metrics"] = [
+        {
+            "metric": "roe",
+            "claimed_value": 0.2827,
+            "unit": "percent",
+            "claim_text": "ROE: 28.27%",
+        }
+    ]
+    assert run_stage1_verification(ok_state) == []
+
+    bad_prose_state = _base_valid_state()
+    bad_prose_state["fa_metrics"]["ratios"]["roe"] = 0.2827
+    bad_prose_state["claimed_fa_metrics"] = [
+        {
+            "metric": "roe",
+            "claimed_value": 0.2827,
+            "unit": "percent",
+            "claim_text": "ROE: 0.28%",
+        }
+    ]
+    issues = run_stage1_verification(bad_prose_state)
+    assert any(i.domain == "FA_MATH" for i in issues)

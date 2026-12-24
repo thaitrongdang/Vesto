@@ -22,6 +22,7 @@ interface MemoAndChatPaneProps {
   ticker: string;
   threadId: string;
   memoMarkdown: string;
+  isMemoStreaming?: boolean;
   activeChunkId: string | null;
   onCitationClick: (chunkId: string) => void;
   chatTurns: ChatTurn[];
@@ -39,6 +40,7 @@ export function MemoAndChatPane({
   ticker,
   threadId,
   memoMarkdown,
+  isMemoStreaming = false,
   activeChunkId,
   onCitationClick,
   chatTurns,
@@ -101,11 +103,30 @@ export function MemoAndChatPane({
       {/* Mode A: Institutional Memo */}
       {subMode === "memo" ? (
         <div className="flex-1 overflow-y-auto px-5 py-4">
-          <SafeMarkdown
-            content={memoMarkdown}
-            activeChunkId={activeChunkId}
-            onCitationClick={onCitationClick}
-          />
+          {isMemoStreaming ? (
+            <div
+              role="status"
+              aria-busy="true"
+              className="space-y-3 py-4"
+            >
+              <div className="flex items-center gap-2 text-xs font-medium text-brand">
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <span>
+                  LangGraph đang tổng hợp Báo cáo FA × TA và kiểm toán 2-Stage
+                  Critic cho {ticker}…
+                </span>
+              </div>
+              <div className="h-4 w-2/3 animate-pulse rounded bg-elevated" />
+              <div className="h-24 w-full animate-pulse rounded bg-elevated/80" />
+              <div className="h-20 w-5/6 animate-pulse rounded bg-elevated/60" />
+            </div>
+          ) : (
+            <SafeMarkdown
+              content={memoMarkdown}
+              activeChunkId={activeChunkId}
+              onCitationClick={onCitationClick}
+            />
+          )}
         </div>
       ) : (
         /* Mode B: Stateful Multi-Turn Copilot Chat */

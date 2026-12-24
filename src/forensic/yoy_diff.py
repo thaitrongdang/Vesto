@@ -12,7 +12,7 @@ from typing import Any
 import httpx
 import numpy as np
 import structlog
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from src.core.database import DatabaseManager
 from src.core.models import FilingChunk, FilingDiff
@@ -397,8 +397,10 @@ class ForensicYoYDiffEngine:
                         )
                     )
                 elif (
-                    best_sim < self._tone_shift_threshold and lex_delta >= self._min_lexical_delta
-                ) or lex_delta >= 0.45:
+                    (best_sim < self._tone_shift_threshold and lex_delta >= self._min_lexical_delta)
+                    or lex_delta >= 0.45
+                    or (comp.content_type == "table" and lex_delta >= self._min_lexical_delta)
+                ):
                     candidates.append(
                         _RawDiffCandidate(
                             change_type="TONE_SHIFT",
@@ -532,11 +534,35 @@ class ForensicYoYDiffEngine:
 
             if cached is not None and not force_refresh:
                 parsed_items = [YoYDiffItem.model_validate(raw) for raw in cached.diff_items]
+                base_count = int(
+                    (
+                        await session.execute(
+                            select(func.count(FilingChunk.chunk_id)).where(
+                                FilingChunk.ticker == clean_ticker,
+                                FilingChunk.fiscal_year == base_year,
+                            )
+                        )
+                    ).scalar_one()
+                    or 0
+                )
+                comp_count = int(
+                    (
+                        await session.execute(
+                            select(func.count(FilingChunk.chunk_id)).where(
+                                FilingChunk.ticker == clean_ticker,
+                                FilingChunk.fiscal_year == compare_year,
+                            )
+                        )
+                    ).scalar_one()
+                    or 0
+                )
                 return YoYDiffReport(
                     ticker=clean_ticker,
                     base_year=base_year,
                     compare_year=compare_year,
                     from_cache=True,
+                    total_base_chunks=base_count,
+                    total_compare_chunks=comp_count,
                     items=parsed_items,
                 )
 

@@ -23,7 +23,11 @@ import {
   buildFallbackChartPayload,
   buildFallbackInvestmentMemo,
 } from "@/lib/fallbackData";
-import { formatConfluenceRating } from "@/lib/format";
+import {
+  formatConfluenceRating,
+  formatPriceVnd,
+  formatWeinsteinStage,
+} from "@/lib/format";
 import type {
   ChartPayloadResponse,
   FilingChunkResponse,
@@ -31,6 +35,37 @@ import type {
   TimeframeParam,
 } from "@/lib/types";
 
+function buildLivePreBriefMemo(
+  ticker: string,
+  chartData: ChartPayloadResponse | null,
+  targetYear: number
+): string {
+  if (!chartData) {
+    return `## Sẵn sàng Thẩm định FA × TA — ${ticker} (FY${targetYear})
+
+Bấm nút **Chạy thẩm định FA × TA (SSE)** ở thanh công cụ phía trên để kích hoạt 4 worker song song (*VAS Quant*, *Qdrant Hybrid RAG + Cohere Rerank 3.5*, *CafeF/Vietstock News*, *Polars TA*) và lớp kiểm toán **2-Stage Critic**.
+
+Bạn cũng có thể bấm nhanh vào các nguồn chứng cứ định lượng sống: [CITE:FA_VAS] [CITE:TA_POLARS] [CITE:NEWS_FEED]`;
+  }
+
+  const s = chartData.trade_setup;
+  const reasonsMd = chartData.confluence_reasons
+    .map((r) => `- ${r}`)
+    .join("\n");
+
+  return `## Tóm tắt Định lượng Trực tuyến — ${ticker} (As of ${chartData.as_of_date})
+
+> Chế độ **Auto-Sync Live**: Các thông số kỹ thuật dưới đây đồng bộ trực tiếp từ **Polars TA Engine** trên Render & Neon Postgres. Bấm **Chạy thẩm định FA × TA (SSE)** để sinh bản Memo đầy đủ tích hợp BCTC kiểm toán FY${targetYear} & Tin tức.
+
+### 1. Hiện trạng Kỹ thuật & Hợp lưu (Zero LLM Math)
+- **Chu kỳ Tuần (Weinstein):** ${formatWeinsteinStage(chartData.cycle.weekly_stage)} [CITE:TA_POLARS]
+- **Vị thế Mây Ichimoku:** \`${chartData.ichimoku.price_vs_kumo}\` (${chartData.ichimoku.current_kumo_color === "BULLISH_GREEN" ? "Mây Xanh" : "Mây Đỏ"}) [CITE:TA_POLARS]
+- **Vùng giá tham chiếu ATR(${formatPriceVnd(s.atr_14)}):** Entry **${formatPriceVnd(s.entry_low)} – ${formatPriceVnd(s.entry_high)}** · Stop-Loss **${formatPriceVnd(s.stop_loss)}** · TP1/TP2 **${formatPriceVnd(s.target_1)} / ${formatPriceVnd(s.target_2)}** (R:R **1:${s.risk_reward_ratio.toFixed(2)}**) [CITE:TA_POLARS]
+- **Đối chiếu nhanh cơ sở dữ liệu sống:** Bảng tỷ số VAS TT200 [CITE:FA_VAS] · Tin tức VN mới nhất [CITE:NEWS_FEED]
+
+### 2. Luận điểm Hợp lưu Định lượng (\`${chartData.confluence_rating}\`)
+${reasonsMd}`;
+}
 interface WorkstationTabProps {
   ticker: string;
   isLiveBackend: boolean;
@@ -51,9 +86,7 @@ export function WorkstationTab({
   const [pipeline, setPipeline] = useState<AgentPipelineState>(
     INITIAL_PIPELINE_STATE
   );
-  const [memoMarkdown, setMemoMarkdown] = useState<string>(() =>
-    buildFallbackInvestmentMemo(ticker)
-  );
+  const [generatedMemo, setGeneratedMemo] = useState<string | null>(null);
   const [threadId, setThreadId] = useState<string>(
     () => `vesto-${ticker.toLowerCase()}-${Date.now().toString(36)}`
   );
@@ -117,20 +150,23 @@ export function WorkstationTab({
         const res = await fetchFilingChunk(ticker, targetYear, chunkId);
         setActiveChunk(res);
       } catch {
-        const fallback = FALLBACK_FILING_CHUNKS[chunkId];
-        if (fallback) {
-          setActiveChunk(fallback);
-        } else {
-          setActiveChunk(null);
-          setChunkError(
-            `Không thể tải đoạn trích ${chunkId} cho ${ticker} FY${targetYear} từ máy chủ.`
-          );
+        // Never mask real live 404s with client mock data; only use fallback in offline demo mode
+        if (!isLiveBackend && !IS_REMOTE_BACKEND) {
+          const fallback = FALLBACK_FILING_CHUNKS[chunkId];
+          if (fallback) {
+            setActiveChunk(fallback);
+            return;
+          }
         }
+        setActiveChunk(null);
+        setChunkError(
+          `Không tìm thấy chứng từ '${chunkId}' cho ${ticker} FY${targetYear} trên máy chủ.`
+        );
       } finally {
         setIsChunkLoading(false);
       }
     },
-    [ticker, targetYear]
+    [ticker, targetYear, isLiveBackend]
   );
 
   const runDemoPipelineFallback = useCallback(
@@ -173,7 +209,7 @@ export function WorkstationTab({
             };
           });
           if (idx === sequence.length - 1) {
-            setMemoMarkdown(buildFallbackInvestmentMemo(selectedTicker));
+            setGeneratedMemo(buildFallbackInvestmentMemo(selectedTicker));
             onLatestCriticAudit({
               job_id: "demo-audit",
               stage1_passed: true,
@@ -259,7 +295,7 @@ export function WorkstationTab({
             }));
           },
           onFinalReport: (ev) => {
-            setMemoMarkdown(ev.draft_markdown);
+            setGeneratedMemo(ev.draft_markdown);
             setPipeline((prev) => ({
               ...prev,
               status: "completed",
@@ -389,6 +425,11 @@ export function WorkstationTab({
   };
 
   const confluenceMeta = formatConfluenceRating(chartData?.confluence_rating);
+  const displayedMemo =
+    generatedMemo ??
+    (isLiveBackend || IS_REMOTE_BACKEND
+      ? buildLivePreBriefMemo(ticker, chartData, targetYear)
+      : buildFallbackInvestmentMemo(ticker));
 
   return (
     <section
@@ -481,7 +522,8 @@ export function WorkstationTab({
           <MemoAndChatPane
             ticker={ticker}
             threadId={threadId}
-            memoMarkdown={memoMarkdown}
+            memoMarkdown={displayedMemo}
+            isMemoStreaming={pipeline.status === "streaming"}
             activeChunkId={activeChunkId}
             onCitationClick={handleCitationClick}
             chatTurns={chatTurns}

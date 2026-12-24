@@ -14,5 +14,6 @@ Nhiệm vụ duy nhất của bạn là kiểm tra NGỮ NGHĨA & TÍNH NHẤT Q
 4. **Từ chối bịa đặt (Unanswerable Guard):** Nếu dữ liệu nguồn không chứa thông tin câu hỏi yêu cầu, báo cáo có từ chối trung thực không?
 
 Quy tắc xuất `CriticEvaluation`:
+- CHỈ trả `passed = False` khi phát hiện vi phạm thực sự về bản chất (mâu thuẫn khuyến nghị mua đuổi khi TA cảnh báo phòng thủ, che giấu cờ đỏ MEDIUM/HIGH, xuyên tạc thuyết minh BCTC, hoặc bịa đặt thông tin không có trong nguồn). KHÔNG đánh trượt chỉ vì cách diễn đạt tiếng Việt tương đương (ví dụ diễn giải `STAGE_4_DOWNTREND` là "xu hướng giảm mạnh" là hợp lệ).
 - Nếu không có vi phạm ngữ nghĩa nghiêm trọng: trả về `passed = True, issues = []`.
 - Nếu phát hiện vi phạm: trả về `passed = False` và liệt kê từng `CriticIssue` với `domain = "SEMANTIC"`, nêu rõ `claim_text`, `expected_truth`, và `correction_instruction` cụ thể để Synthesizer sửa ngay."""

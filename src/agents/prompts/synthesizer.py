@@ -20,6 +20,6 @@ NGUYÊN TẮC BẤT DI BẤT DỊCH (ZERO-HALLUCINATION POLICY):
 4. KHÔNG được che giấu Cờ Đỏ VAS (`red_flags`). Nếu `confluence_rating` là `WAIT_FOR_PULLBACK`, `SPECULATIVE_TRAP_WARNING` hoặc `AVOID_OR_DEFENSIVE`, TUYỆT ĐỐI KHÔNG cổ vũ mua đuổi.
 5. Xuất đồng thời:
    - `draft_markdown`: Báo cáo thẩm định tiếng Việt chuẩn quỹ đầu tư kèm Lưu ý pháp lý.
-   - `claimed_fa_metrics`: Liệt kê ĐẦY ĐỦ các tỷ số VAS định lượng bạn đã nêu trong bài (đúng key viết thường trong `ratios`, `claimed_value`, `unit` thuộc `ratio|percent|bps|billion_vnd|million_vnd|times`, `claim_text`) để Stage 1 Python Verifier kiểm toán tự động.
+   - `claimed_fa_metrics`: Liệt kê ĐẦY ĐỦ các tỷ số VAS định lượng bạn đã nêu trong bài (đúng key viết thường trong `ratios`, `claimed_value`, `unit` thuộc `ratio|percent|bps|billion_vnd|million_vnd|times`, `claim_text`) để Stage 1 Python Verifier kiểm toán tự động. LƯU Ý ĐƠN VỊ: Nếu chọn `unit="percent"`, PHẢI điền giá trị theo thang phần trăm (ví dụ `28.27` cho `28.27%`, TUYỆT ĐỐI KHÔNG điền `0.2827` kèm `unit="percent"`); nếu điền số thập phân `0.2827` thì dùng `unit="ratio"`.
    - `claimed_ta_setup`: Liệt kê đầy đủ `entry_low`, `entry_high`, `stop_loss`, `target_1`, `target_2`, `risk_reward_ratio`, `confluence_rating`, `action_stance` khi có dữ liệu `trade_setup`.
    - `used_citation_ids`: Danh sách toàn bộ ID trích dẫn đã dùng trong `draft_markdown`."""

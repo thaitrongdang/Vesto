@@ -10,6 +10,7 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
+import { SafeMarkdown } from "./SafeMarkdown";
 import { fetchForensicYoYDiff, fetchPeerComparison } from "@/lib/api";
 import {
   buildFallbackPeerComparison,
@@ -32,6 +33,7 @@ interface ForensicTabProps {
 const PEER_PRESETS: { label: string; tickers: string[] }[] = [
   { label: "CNTT: FPT vs CMG", tickers: ["FPT", "CMG"] },
   { label: "Thép: HPG vs HSG", tickers: ["HPG", "HSG"] },
+  { label: "Bán lẻ: MWG vs PNJ", tickers: ["MWG", "PNJ"] },
   { label: "Test VAS Bank Guard: VCB vs FPT", tickers: ["VCB", "FPT"] },
 ];
 
@@ -78,6 +80,9 @@ export function ForensicTab({
 
   const [peerTickers, setPeerTickers] = useState<string[]>(() =>
     ticker === "HPG" ? ["HPG", "HSG"] : ["FPT", "CMG"]
+  );
+  const [customPeerInput, setCustomPeerInput] = useState<string>(() =>
+    ticker === "HPG" ? "HPG, HSG" : "FPT, CMG"
   );
   const [peerState, setPeerState] = useState<{
     key: string;
@@ -289,17 +294,25 @@ export function ForensicTab({
                       <div className="mb-1 font-mono text-[10px] font-semibold uppercase text-inkMuted">
                         FY2024 {item.base_page ? `· Trang ${item.base_page}` : "· Không có"}
                       </div>
-                      <p className="text-xs leading-relaxed text-inkSecondary">
-                        {item.old_text ?? "Khoản mục chưa xuất hiện trong BCTC FY2024."}
-                      </p>
+                      {item.old_text ? (
+                        <SafeMarkdown content={item.old_text} />
+                      ) : (
+                        <p className="text-xs leading-relaxed text-inkMuted">
+                          Khoản mục chưa xuất hiện trong BCTC FY2024.
+                        </p>
+                      )}
                     </div>
                     <div className="rounded border border-brand/25 bg-surface/80 p-2.5">
                       <div className="mb-1 font-mono text-[10px] font-semibold uppercase text-brand">
                         FY2025 {item.compare_page ? `· Trang ${item.compare_page}` : "· Đã gỡ"}
                       </div>
-                      <p className="text-xs leading-relaxed text-inkPrimary">
-                        {item.new_text ?? "Khoản mục không còn xuất hiện trong BCTC FY2025."}
-                      </p>
+                      {item.new_text ? (
+                        <SafeMarkdown content={item.new_text} />
+                      ) : (
+                        <p className="text-xs leading-relaxed text-inkMuted">
+                          Khoản mục không còn xuất hiện trong BCTC FY2025.
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -341,7 +354,10 @@ export function ForensicTab({
                   key={preset.label}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => setPeerTickers(preset.tickers)}
+                  onClick={() => {
+                    setPeerTickers(preset.tickers);
+                    setCustomPeerInput(preset.tickers.join(", "));
+                  }}
                   className={`rounded border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                     active
                       ? "border-brand bg-brand/15 text-inkPrimary"
@@ -352,6 +368,35 @@ export function ForensicTab({
                 </button>
               );
             })}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const parsed = customPeerInput
+                  .split(/[,\s]+/)
+                  .map((t) => t.trim().toUpperCase())
+                  .filter((t) => /^[A-Z0-9]{2,10}$/.test(t));
+                const unique = Array.from(new Set(parsed)).slice(0, 5);
+                if (unique.length >= 2) {
+                  setPeerTickers(unique);
+                }
+              }}
+              className="flex items-center gap-1"
+            >
+              <input
+                type="text"
+                value={customPeerInput}
+                onChange={(e) => setCustomPeerInput(e.target.value.toUpperCase())}
+                placeholder="VD: FPT, CMG, MWG"
+                aria-label="Nhập 2 đến 5 mã cổ phiếu cần so sánh (cách nhau bằng dấu phẩy)"
+                className="w-36 rounded border border-borderSubtle bg-canvas px-2 py-1 font-mono text-[11px] text-inkPrimary placeholder:text-inkMuted focus:border-brand focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="rounded bg-brand px-2.5 py-1 text-[11px] font-semibold text-canvas hover:opacity-90"
+              >
+                So sánh
+              </button>
+            </form>
           </div>
         </div>
 
